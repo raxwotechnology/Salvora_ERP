@@ -1,0 +1,90 @@
+.mobile-dashboard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #172421;
+  background: #f3f6f3;
+  font-size: 5.4cqw;
+  line-height: 1.25;
+}
+
+.mobile-dashboard svg { width: 1em; height: 1em; }
+
+.mobile-dashboard__top {
+  display: flex;
+  gap: .55em;
+  align-items: center;
+  padding: .72em .75em;
+  background: #fff;
+}
+
+.mobile-dashboard__top img { width: 1.75em; height: 1.75em; }
+.mobile-dashboard__top strong { display: block; font-size: 1.05em; }
+.mobile-dashboard__top span { display: block; color: #50645a; font-size: .68em; }
+.mobile-dashboard__top > svg { margin-left: auto; }
+
+.mobile-dashboard__body {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: space-between;
+  flex: 1;
+  min-height: 0;
+  gap: .4em;
+  padding: .62em;
+}
+
+.mobile-dashboard__welcome {
+  padding: .95em .8em;
+  color: #fff;
+  border-radius: .9em;
+  background: linear-gradient(125deg, #064e3b 20%, #137b58);
+}
+
+.mobile-dashboard__welcome > * { display: block; }
+.mobile-dashboard__welcome span { color: #dbf6e8; font-size: .74em; }
+.mobile-dashboard__welcome strong { margin: .16em 0; font-size: 2em; letter-spacing: -.055em; }
+.mobile-dashboard__welcome small { color: #dbf6e8; font-size: .77em; }
+.mobile-dashboard__heading { margin: 0 0 .5em; font-weight: 700; }
+
+.mobile-dashboard__metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45em;
+  margin: 0;
+}
+
+.mobile-dashboard__metrics > div,
+.mobile-dashboard__appointments {
+  border: 1px solid #e2eae4;
+  border-radius: .75em;
+  background: #fff;
+  padding: .55em .6em;
+}
+
+.mobile-dashboard__metrics svg, .mobile-dashboard__appointments svg { color: #07664a; }
+.mobile-dashboard__metrics dt { margin-top: .27em; color: #50645a; font-size: .76em; }
+.mobile-dashboard__metrics dd { margin: .08em 0 0; font-size: 1.45em; font-weight: 700; }
+
+.mobile-dashboard__appointments {
+  display: flex;
+  gap: .65em;
+  align-items: center;
+  min-width: 0;
+}
+
+.mobile-dashboard__appointments strong { display: block; font-size: .84em; }
+.mobile-dashboard__appointments small { display: block; color: #50645a; font-size: .71em; margin-top: .18em; }
+
+.mobile-dashboard__tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #fff;
+  color: #4c6156;
+  text-align: center;
+  font-size: .68em;
+  border-top: 1px solid #e2eae4;
+  padding: .62em .1em .52em;
+}
+
+.mobile-dashboard__tabs svg { display: block; margin: 0 auto .22em; width: 1.42em; height: 1.42em; }
+.mobile-dashboard__tabs span:first-child { color: #064e3b; font-weight: 700; }

@@ -1,0 +1,221 @@
+import { useState } from "react";
+import { api, errMsg } from "@/lib/client-api";
+import { Card, Field, PageHeader, Spinner } from "./ui";
+import { useToast } from "./Toast";
+function PasswordCard() {
+  const toast = useToast();
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    setErr("");
+    if (next.length < 12) return setErr("New password must be at least 12 characters");
+    setBusy(true);
+    try {
+      await api("/api/admin/password", { body: { currentPassword: cur, newPassword: next } });
+      toast("success", "Password changed. Other sessions were signed out.");
+      setCur("");
+      setNext("");
+    } catch (e2) {
+      setErr(errMsg(e2));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card title="Change password">
+      <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-4">
+        <Field label="Current password" htmlFor="cur">
+          <input
+            id="cur"
+            type="password"
+            autoComplete="current-password"
+            className="field"
+            value={cur}
+            onChange={(e) => setCur(e.target.value)}
+            required
+          />
+        </Field>
+        <Field label="New password" htmlFor="new" hint="At least 12 characters." error={err}>
+          <input
+            id="new"
+            type="password"
+            autoComplete="new-password"
+            className="field"
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            required
+          />
+        </Field>
+        <button className="btn-admin self-start" disabled={busy}>
+          {busy ? (
+            <>
+              <Spinner /> Saving…
+            </>
+          ) : (
+            "Change password"
+          )}
+        </button>
+      </form>
+    </Card>
+  );
+}
+export function SettingsForm({ initial }) {
+  const toast = useToast();
+  const [s, setS] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const set = (k, v) => setS((p) => ({ ...p, [k]: v }));
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await api("/api/admin/settings", { method: "PATCH", body: s });
+      setS(r.settings);
+      toast("success", "Settings saved");
+    } catch (e2) {
+      setErr(errMsg(e2));
+      toast("error", errMsg(e2));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <PageHeader title="Settings" subtitle="Contact details, social links and SEO." />
+      <div className="flex flex-col gap-6">
+        <form onSubmit={save} className="flex flex-col gap-6">
+          <Card title="Contact">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Your name" htmlFor="own">
+                <input
+                  id="own"
+                  className="field"
+                  maxLength={80}
+                  value={s.ownerName}
+                  onChange={(e) => set("ownerName", e.target.value)}
+                />
+              </Field>
+              <Field label="Contact email" htmlFor="em">
+                <input
+                  id="em"
+                  type="email"
+                  className="field"
+                  value={s.contactEmail}
+                  onChange={(e) => set("contactEmail", e.target.value)}
+                />
+              </Field>
+            </div>
+          </Card>
+
+          <Card
+            title="Social links"
+            action={
+              s.socialLinks.length < 8 && (
+                <button
+                  type="button"
+                  className="btn-admin-ghost"
+                  onClick={() => set("socialLinks", [...s.socialLinks, { label: "", url: "https://" }])}
+                >
+                  Add link
+                </button>
+              )
+            }
+          >
+            {s.socialLinks.length === 0 && <p className="text-stone-500">No links yet.</p>}
+            <ul className="flex flex-col gap-3">
+              {s.socialLinks.map((l, i) => (
+                <li key={i} className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
+                  <input
+                    aria-label="Label"
+                    placeholder="GitHub"
+                    className="field"
+                    maxLength={40}
+                    value={l.label}
+                    onChange={(e) =>
+                      set(
+                        "socialLinks",
+                        s.socialLinks.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                      )
+                    }
+                  />
+                  <input
+                    aria-label="URL"
+                    placeholder="https://…"
+                    className="field"
+                    value={l.url}
+                    onChange={(e) =>
+                      set(
+                        "socialLinks",
+                        s.socialLinks.map((x, j) => (j === i ? { ...x, url: e.target.value } : x)),
+                      )
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn-admin-danger"
+                    onClick={() =>
+                      set(
+                        "socialLinks",
+                        s.socialLinks.filter((_, j) => j !== i),
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card title="SEO">
+            <div className="flex flex-col gap-4">
+              <Field label="Page title" htmlFor="st" hint={`${s.seoTitle.length}/70`}>
+                <input
+                  id="st"
+                  className="field"
+                  maxLength={70}
+                  value={s.seoTitle}
+                  onChange={(e) => set("seoTitle", e.target.value)}
+                />
+              </Field>
+              <Field label="Description" htmlFor="sd" hint={`${s.seoDescription.length}/180`}>
+                <textarea
+                  id="sd"
+                  rows={3}
+                  className="field"
+                  maxLength={180}
+                  value={s.seoDescription}
+                  onChange={(e) => set("seoDescription", e.target.value)}
+                />
+              </Field>
+              <div className="rounded-md border border-stone-200 bg-stone-50 p-4">
+                <p className="truncate text-[17px] text-brand-dark">{s.seoTitle || "Page title"}</p>
+                <p className="text-sm text-stone-600">{s.seoDescription || "Description preview"}</p>
+              </div>
+            </div>
+          </Card>
+
+          {err && (
+            <p role="alert" className="text-sm font-medium text-red-600">
+              {err}
+            </p>
+          )}
+          <button className="btn-admin self-start" disabled={busy}>
+            {busy ? (
+              <>
+                <Spinner /> Saving…
+              </>
+            ) : (
+              "Save settings"
+            )}
+          </button>
+        </form>
+        <PasswordCard />
+      </div>
+    </>
+  );
+}

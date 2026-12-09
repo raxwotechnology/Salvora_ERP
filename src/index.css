@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Theme palette as RGB channels; html.light overrides. Default (no class) is dark. */
+  :root {
+    --ink-950: 2 6 23; --ink-900: 8 14 30; --ink-800: 15 23 42; --ink-700: 30 41 59; --ink-600: 51 65 85;
+    --mist-100: 248 250 252; --mist-200: 203 213 225; --mist-400: 148 163 184; --brand-soft: 105 175 136;
+    color-scheme: dark;
+  }
+  html.light {
+    --ink-950: 248 250 252; --ink-900: 255 255 255; --ink-800: 241 245 249; --ink-700: 226 232 240; --ink-600: 203 213 225;
+    --mist-100: 15 23 42; --mist-200: 51 65 85; --mist-400: 100 116 139; --brand-soft: 16 88 63;
+    color-scheme: light;
+  }
+  .salora-page {
+    font-family: 'Poppins', system-ui, sans-serif;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    overflow-x: clip;
+    @apply bg-ink-950 font-sans text-mist-100 antialiased;
+  }
+  ::selection {
+    background: #147451;
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid #39845f;
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-[1200px] px-5 sm:px-8;
+  }
+  .eyebrow {
+    @apply font-mono text-[12px] font-medium uppercase tracking-[0.2em] text-brand-soft;
+  }
+  .eyebrow::before {
+    content: "// ";
+    opacity: 0.6;
+  }
+  .h-section {
+    @apply text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl;
+  }
+  .btn-primary {
+    @apply inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl bg-brand px-7 font-semibold text-white shadow-[0_0_24px_-4px_rgba(59,130,246,0.55)] transition hover:bg-brand-soft hover:shadow-[0_0_34px_-2px_rgba(59,130,246,0.75)];
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-[50px] items-center justify-center gap-2 rounded-xl border border-ink-600 px-7 font-medium text-mist-100 transition hover:border-brand hover:text-brand-soft;
+  }
+  /* Glass card used across the portfolio */
+  .glass {
+    @apply rounded-2xl border border-ink-700 bg-mist-100/[0.03] backdrop-blur transition-colors;
+  }
+  .glass:hover {
+    @apply border-brand/50;
+  }
+  .grid-bg {
+    background-image: linear-gradient(rgb(var(--ink-700) / 0.5) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--ink-700) / 0.5) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 20%, transparent 75%);
+    -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 20%, transparent 75%);
+  }
+  /* Public portfolio form controls & select dropdowns */
+  .salora-input {
+    @apply mt-1.5 min-h-[46px] w-full min-w-0 rounded-xl border-2 border-forest-100 bg-forest-50/40 px-4 py-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-forest-500 focus:bg-white focus:shadow-[0_0_0_4px_rgba(31,121,84,0.12)] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm;
+  }
+  .salora-select {
+    @apply salora-input cursor-pointer appearance-none truncate pr-10;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%231f7954' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 1rem 1rem;
+  }
+  .salora-select option {
+    @apply bg-white text-slate-900;
+  }
+  /* Custom dropdown, date, and time picker popovers (replaces OS-native popups) */
+  .salora-control-trigger {
+    @apply salora-input flex cursor-pointer items-center justify-between gap-2 text-left;
+  }
+  .salora-popover {
+    @apply absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-forest-200 bg-white p-2 shadow-xl shadow-forest-950/15;
+  }
+  .salora-option {
+    @apply flex min-h-[42px] w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-left text-sm font-medium text-slate-700 transition hover:bg-forest-50 hover:text-forest-800;
+  }
+  .salora-option-active {
+    @apply bg-forest-600 font-semibold text-white hover:bg-forest-700 hover:text-white;
+  }
+  .salora-cal-day {
+    @apply flex h-9 w-full items-center justify-center rounded-lg text-xs font-semibold text-slate-700 transition hover:bg-forest-100 hover:text-forest-800 disabled:cursor-not-allowed disabled:opacity-30;
+  }
+  .salora-cal-day-selected {
+    @apply bg-forest-600 text-white hover:bg-forest-700 hover:text-white;
+  }
+  .salora-time-slot {
+    @apply flex min-h-[38px] items-center justify-center rounded-xl border border-forest-100 bg-forest-50/50 px-2 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-forest-400 hover:bg-forest-100 hover:text-forest-800;
+  }
+  .salora-time-slot-active {
+    @apply border-forest-600 bg-forest-600 text-white hover:bg-forest-700 hover:text-white;
+  }
+  .salora-picker {
+    @apply salora-input cursor-pointer appearance-none text-left tabular-nums;
+  }
+  .salora-picker::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  .salora-picker::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.75;
+    padding: 0.2rem;
+    border-radius: 0.375rem;
+    transition: opacity 150ms ease, background-color 150ms ease;
+  }
+  .salora-picker::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: rgb(31 121 84 / 0.12);
+  }
+  /* Admin-side form controls */
+  .field {
+    @apply min-h-[44px] w-full min-w-0 rounded-md border border-stone-300 bg-white px-3 text-base text-stone-900 shadow-sm transition placeholder:text-stone-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 disabled:cursor-not-allowed disabled:bg-stone-100 sm:text-[15px];
+  }
+  input[type="date"].field,
+  input[type="time"].field {
+    @apply cursor-pointer appearance-none text-left tabular-nums;
+  }
+  input[type="date"].field::-webkit-date-and-time-value,
+  input[type="time"].field::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  input[type="date"].field::-webkit-calendar-picker-indicator,
+  input[type="time"].field::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.7;
+    padding: 0.15rem;
+    border-radius: 0.25rem;
+    transition: opacity 150ms ease, background-color 150ms ease;
+  }
+  input[type="date"].field::-webkit-calendar-picker-indicator:hover,
+  input[type="time"].field::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+    background-color: rgb(87 83 78 / 0.12);
+  }
+  select.field {
+    @apply cursor-pointer appearance-none truncate pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2357534e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem 1rem;
+  }
+  textarea.field {
+    @apply py-2.5;
+  }
+  .btn-admin {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-brand px-5 text-[15px] font-semibold text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-admin-ghost {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-stone-300 bg-white px-4 text-[15px] font-medium text-stone-900 transition hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-admin-danger {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-red-300 bg-white px-4 text-[15px] font-medium text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+}
+
+/* Admin is built light-first with slate/white utilities; remap them when dark. */
+html.dark .admin-root { background: #12110f; color: #ece8df; }
+html.dark .admin-root .bg-white { background-color: #1c1a17; }
+html.dark .admin-root .bg-stone-50, html.dark .admin-root .bg-stone-100 { background-color: #25221e; }
+html.dark .admin-root .bg-brand\/10 { background-color: rgb(37 99 235 / 0.2); }
+html.dark .admin-root .bg-red-50 { background-color: rgb(220 38 38 / 0.15); }
+html.dark .admin-root .bg-emerald-50 { background-color: rgb(16 185 129 / 0.15); }
+html.dark .admin-root .bg-amber-50 { background-color: rgb(245 158 11 / 0.15); }
+html.dark .admin-root .border-stone-200, html.dark .admin-root .border-stone-300 { border-color: #3b3731; }
+html.dark .admin-root .text-stone-900, html.dark .admin-root .text-stone-700 { color: #ece8df; }
+html.dark .admin-root .text-stone-600, html.dark .admin-root .text-stone-500 { color: #a39d90; }
+html.dark .admin-root .text-brand-dark, html.dark .admin-root .text-brand-dark { color: #93c5fd; }
+html.dark .admin-root .text-red-600, html.dark .admin-root .text-red-700, html.dark .admin-root .text-red-800 { color: #fca5a5; }
+html.dark .admin-root .text-emerald-800 { color: #6ee7b7; }
+html.dark .admin-root .text-amber-800, html.dark .admin-root .text-amber-900 { color: #fcd34d; }
+html.dark .admin-root .hover\:bg-stone-50:hover { background-color: #25221e; }
