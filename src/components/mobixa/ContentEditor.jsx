@@ -1,6 +1,19 @@
 import { useState } from 'react';
 import { api, errMsg } from '@/lib/client-api';
-import { BOOKING, BRAND, COMPARE, HERO, PLANS, RAXWO, ROLES, STACK, STATS, WHY_US } from './portfolioData';
+import {
+  BOOKING,
+  BRAND,
+  COMPARE,
+  HERO,
+  PLANS,
+  PRICING_PLAN_COUNT,
+  RAXWO,
+  ROLES,
+  STACK,
+  STATS,
+  WHY_US,
+  normalizePlan,
+} from './portfolioData';
 import { Icon, ICON_OPTIONS } from './Icon';
 import { usePortfolio } from './adminTools';
 
@@ -69,9 +82,9 @@ export const SECTIONS = {
   },
   stats: { title: 'Numbers', fallback: STATS, schema: rows(null, 'Numbers', ['Icon name', 'Value (e.g. 50+)', 'Label'], ['', '', '']) },
   plans: {
-    title: 'Pricing plans', fallback: PLANS,
-    schema: list(null, 'Plans', [text('id', 'Id (letters, no spaces)'), icon('emoji', 'Icon'), text('name', 'Name'), num('lkr', 'Price LKR per month (empty = Custom)'), num('usd', 'Price USDT per month'), text('for', 'For'), lines('features', 'Features (one per line)'), bool('popular', 'Mark as most popular')],
-      { id: 'new', emoji: 'scissors', name: 'New plan', lkr: null, usd: null, for: '', features: [], popular: false }),
+    title: 'Pricing',
+    fallback: PLANS,
+    schema: { t: 'plans' },
   },
   compare: {
     title: 'Compare table', fallback: COMPARE,
@@ -224,24 +237,389 @@ function strip(node, v) {
   return v;
 }
 
+const CURRENCY_SUGGESTIONS = ['LKR', 'USD', 'USDT', 'EUR', 'GBP'];
+const BILLING_PERIOD_SUGGESTIONS = ['per month', 'per year', 'one-time', 'per branch / month'];
+
+function makeBlankPlan(existingPlans) {
+  const usedIds = new Set(existingPlans.map((p) => p.id));
+  const template = PLANS.find((p) => !usedIds.has(p.id));
+  let idx = existingPlans.length + 1;
+  let id = template?.id ?? `plan-${idx}`;
+  while (usedIds.has(id)) {
+    idx += 1;
+    id = `plan-${idx}`;
+  }
+  return {
+    id,
+    emoji: template?.emoji ?? 'scissors',
+    name: template?.name ?? '',
+    price: '',
+    currency: template?.currency ?? 'LKR',
+    billingPeriod: template?.billingPeriod ?? 'per month',
+    description: template?.description ?? '',
+    featuresText: (template?.features ?? []).join('\n'),
+    popular: false,
+  };
+}
+
+function toEditablePlans(saved) {
+  const source = Array.isArray(saved) && saved.length > 0 ? saved : PLANS;
+  return source.map((plan, index) => {
+    const p = normalizePlan(plan, index);
+    return {
+      id: p.id,
+      emoji: p.emoji,
+      name: p.name,
+      price: p.price == null ? '' : String(p.price),
+      currency: p.currency,
+      billingPeriod: p.billingPeriod,
+      description: p.description,
+      featuresText: p.features.join('\n'),
+      popular: Boolean(p.popular),
+    };
+  });
+}
+
+function parsePlanPrice(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return n;
+}
+
+function validateEditablePlans(plans) {
+  const fieldErrors = {};
+  const messages = [];
+
+  if (plans.length < PRICING_PLAN_COUNT) {
+    messages.push(`Add all ${PRICING_PLAN_COUNT} pricing plans before saving (currently ${plans.length} of ${PRICING_PLAN_COUNT}).`);
+  } else if (plans.length > PRICING_PLAN_COUNT) {
+    messages.push(`Keep exactly ${PRICING_PLAN_COUNT} pricing plans before saving (currently ${plans.length}).`);
+  }
+
+  plans.forEach((plan, index) => {
+    const label = plan.name.trim() ? `Plan ${index + 1} (${plan.name.trim()})` : `Plan ${index + 1}`;
+    const err = {};
+    if (!plan.name.trim()) err.name = 'Enter a plan name.';
+    if (parsePlanPrice(plan.price) === null) err.price = 'Enter a valid price (0 or higher).';
+    if (!plan.currency.trim()) err.currency = 'Enter a currency (e.g. LKR or USD).';
+    if (!plan.billingPeriod.trim()) err.billingPeriod = 'Enter a billing period (e.g. per month).';
+    if (!plan.description.trim()) err.description = 'Enter a short description.';
+    const features = String(plan.featuresText ?? '').split('\n').map((x) => x.trim()).filter(Boolean);
+    if (features.length === 0) err.featuresText = 'Add at least one feature (one per line).';
+
+    if (Object.keys(err).length > 0) {
+      fieldErrors[index] = err;
+      messages.push(`${label}: ${Object.values(err)[0]}`);
+    }
+  });
+
+  return { fieldErrors, messages };
+}
+
+function serializeEditablePlans(plans) {
+  const usedIds = new Set();
+  return plans.map((plan, index) => {
+    const name = plan.name.trim();
+    const baseId =
+      (plan.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')) ||
+      `plan-${index + 1}`;
+    let id = baseId.slice(0, 72);
+    let suffix = 2;
+    while (usedIds.has(id)) {
+      id = `${baseId.slice(0, 68)}-${suffix++}`;
+    }
+    usedIds.add(id);
+    const description = plan.description.trim();
+    const price = parsePlanPrice(plan.price);
+    const currency = plan.currency.trim();
+    return {
+      id,
+      emoji: plan.emoji?.trim() || 'scissors',
+      name,
+      price,
+      currency,
+      billingPeriod: plan.billingPeriod.trim(),
+      description,
+      for: description,
+      lkr: currency.toUpperCase() === 'LKR' ? price : null,
+      usd: currency.toUpperCase() === 'USDT' || currency.toUpperCase() === 'USD' ? price : null,
+      features: String(plan.featuresText ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
+      popular: Boolean(plan.popular),
+    };
+  });
+}
+
+function PricingEditor({ plans, onChange, fieldErrors }) {
+  const missingCount = Math.max(0, PRICING_PLAN_COUNT - plans.length);
+  const extraCount = Math.max(0, plans.length - PRICING_PLAN_COUNT);
+
+  const updatePlan = (index, patch) => {
+    onChange(plans.map((p, i) => (i === index ? { ...p, ...patch } : p)));
+  };
+
+  const movePlan = (index, delta) => {
+    const to = index + delta;
+    if (to < 0 || to >= plans.length) return;
+    const next = [...plans];
+    [next[index], next[to]] = [next[to], next[index]];
+    onChange(next);
+  };
+
+  const removePlan = (index) => {
+    onChange(plans.filter((_, i) => i !== index));
+  };
+
+  const addMissingPlan = () => {
+    if (plans.length >= PRICING_PLAN_COUNT) return;
+    onChange([...plans, makeBlankPlan(plans)]);
+  };
+
+  const fieldClass = (hasError) =>
+    `field mt-1 w-full min-w-0 ${hasError ? 'border-red-500 ring-1 ring-red-400 focus:border-red-600' : ''}`;
+
+  return (
+    <div className="space-y-4">
+      <datalist id="pricing-currency-options">
+        {CURRENCY_SUGGESTIONS.map((c) => <option key={c} value={c} />)}
+      </datalist>
+      <datalist id="pricing-period-options">
+        {BILLING_PERIOD_SUGGESTIONS.map((p) => <option key={p} value={p} />)}
+      </datalist>
+
+      <div className="rounded-md border border-stone-200 bg-stone-50 p-3 text-sm text-stone-700">
+        Edit all <strong>{PRICING_PLAN_COUNT}</strong> public pricing cards below. Every plan must have a valid price before saving.
+      </div>
+
+      {missingCount > 0 && (
+        <div role="status" className="flex flex-col gap-3 rounded-md border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            This record currently has <strong>{plans.length} of {PRICING_PLAN_COUNT}</strong> pricing plans. Add {missingCount} more {missingCount === 1 ? 'plan' : 'plans'} to complete all four public pricing cards. Existing plans are preserved.
+          </p>
+          <button
+            type="button"
+            onClick={addMissingPlan}
+            className="min-h-[44px] shrink-0 rounded-md bg-forest-700 px-4 py-2 text-sm font-semibold text-white hover:bg-forest-800"
+          >
+            + Add missing plan ({plans.length}/{PRICING_PLAN_COUNT})
+          </button>
+        </div>
+      )}
+
+      {extraCount > 0 && (
+        <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-950">
+          This record has {plans.length} plans. Remove {extraCount} {extraCount === 1 ? 'plan' : 'plans'} so exactly {PRICING_PLAN_COUNT} public pricing cards remain.
+        </div>
+      )}
+
+      <div className="grid gap-4">
+        {plans.map((plan, index) => {
+          const err = fieldErrors[index] ?? {};
+          return (
+            <div key={`${plan.id}-${index}`} className="rounded-lg border border-stone-300 bg-stone-50/80 p-4 sm:p-5">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="rounded-full bg-forest-700 px-2.5 py-0.5 text-xs font-bold text-white">
+                    Plan {index + 1} of {PRICING_PLAN_COUNT}
+                  </span>
+                  {plan.name.trim() && <span className="text-sm font-semibold text-stone-900">{plan.name.trim()}</span>}
+                </div>
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    onClick={() => movePlan(index, -1)}
+                    className="min-h-[36px] rounded border border-stone-300 bg-white px-2.5 py-1 text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+                  >
+                    Up
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === plans.length - 1}
+                    onClick={() => movePlan(index, 1)}
+                    className="min-h-[36px] rounded border border-stone-300 bg-white px-2.5 py-1 text-stone-700 hover:bg-stone-100 disabled:opacity-40"
+                  >
+                    Down
+                  </button>
+                  {plans.length > PRICING_PLAN_COUNT && (
+                    <button
+                      type="button"
+                      onClick={() => removePlan(index)}
+                      className="min-h-[36px] rounded border border-red-200 bg-white px-2.5 py-1 text-red-700 hover:bg-red-50"
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-3.5">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                  <label className="block min-w-0">
+                    <span className="text-sm font-semibold">Plan name</span>
+                    <input
+                      type="text"
+                      name={`plan-${index}-name`}
+                      value={plan.name}
+                      onChange={(e) => updatePlan(index, { name: e.target.value })}
+                      placeholder="e.g. Starter"
+                      className={fieldClass(err.name)}
+                    />
+                    {err.name && <span className="mt-1 block text-xs font-medium text-red-700">{err.name}</span>}
+                  </label>
+
+                  <label className="block min-w-0">
+                    <span className="text-sm font-semibold">Icon</span>
+                    <IconPicker value={plan.emoji} onChange={(val) => updatePlan(index, { emoji: val })} />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+                  <label className="block min-w-0">
+                    <span className="text-sm font-semibold">Price</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="any"
+                      name={`plan-${index}-price`}
+                      value={plan.price}
+                      onChange={(e) => updatePlan(index, { price: e.target.value })}
+                      placeholder="Enter approved price"
+                      className={fieldClass(err.price)}
+                    />
+                    {err.price && <span className="mt-1 block text-xs font-medium text-red-700">{err.price}</span>}
+                  </label>
+
+                  <label className="block min-w-0">
+                    <span className="text-sm font-semibold">Currency</span>
+                    <input
+                      type="text"
+                      list="pricing-currency-options"
+                      name={`plan-${index}-currency`}
+                      value={plan.currency}
+                      onChange={(e) => updatePlan(index, { currency: e.target.value })}
+                      placeholder="e.g. LKR or USD"
+                      className={fieldClass(err.currency)}
+                    />
+                    {err.currency && <span className="mt-1 block text-xs font-medium text-red-700">{err.currency}</span>}
+                  </label>
+
+                  <label className="block min-w-0">
+                    <span className="text-sm font-semibold">Billing period</span>
+                    <input
+                      type="text"
+                      list="pricing-period-options"
+                      name={`plan-${index}-billingPeriod`}
+                      value={plan.billingPeriod}
+                      onChange={(e) => updatePlan(index, { billingPeriod: e.target.value })}
+                      placeholder="e.g. per month"
+                      className={fieldClass(err.billingPeriod)}
+                    />
+                    {err.billingPeriod && <span className="mt-1 block text-xs font-medium text-red-700">{err.billingPeriod}</span>}
+                  </label>
+                </div>
+
+                <label className="block min-w-0">
+                  <span className="text-sm font-semibold">Description</span>
+                  <textarea
+                    rows={2}
+                    name={`plan-${index}-description`}
+                    value={plan.description}
+                    onChange={(e) => updatePlan(index, { description: e.target.value })}
+                    placeholder="Short summary of who this plan is for"
+                    className={fieldClass(err.description)}
+                  />
+                  {err.description && <span className="mt-1 block text-xs font-medium text-red-700">{err.description}</span>}
+                </label>
+
+                <label className="block min-w-0">
+                  <span className="text-sm font-semibold">Features (one per line)</span>
+                  <textarea
+                    rows={4}
+                    name={`plan-${index}-features`}
+                    value={plan.featuresText}
+                    onChange={(e) => updatePlan(index, { featuresText: e.target.value })}
+                    placeholder="One feature per line"
+                    className={fieldClass(err.featuresText)}
+                  />
+                  {err.featuresText && <span className="mt-1 block text-xs font-medium text-red-700">{err.featuresText}</span>}
+                </label>
+
+                <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(plan.popular)}
+                    onChange={(e) => updatePlan(index, { popular: e.target.checked })}
+                    className="h-4 w-4 accent-forest-700"
+                  />
+                  Mark as most popular
+                </label>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {missingCount > 0 && (
+        <button
+          type="button"
+          onClick={addMissingPlan}
+          className="min-h-[44px] w-full rounded-md border-2 border-dashed border-forest-700 px-4 py-2.5 text-sm font-semibold text-forest-700 hover:bg-forest-50 sm:w-auto"
+        >
+          + Add missing plan ({plans.length}/{PRICING_PLAN_COUNT})
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ContentEditor({ section }) {
   const { content, reload } = usePortfolio();
   const cfg = SECTIONS[section];
+  const isPlans = cfg.schema.t === 'plans';
   const [draft, setDraft] = useState(() =>
-    cfg.schema.t === 'obj' ? clone({ ...cfg.fallback, ...(content[section] ?? {}) }) : clone(content[section] ?? cfg.fallback),
+    isPlans
+      ? toEditablePlans(content[section])
+      : cfg.schema.t === 'obj'
+        ? clone({ ...cfg.fallback, ...(content[section] ?? {}) })
+        : clone(content[section] ?? cfg.fallback),
   );
   const [msg, setMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [planFieldErrors, setPlanFieldErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
   async function save() {
-    setBusy(true);
     setMsg('');
+    setErrorMsg('');
+
+    let payload;
+    if (isPlans) {
+      const { fieldErrors, messages } = validateEditablePlans(draft);
+      setPlanFieldErrors(fieldErrors);
+      if (messages.length > 0) {
+        setErrorMsg(messages.join(' '));
+        return;
+      }
+      payload = serializeEditablePlans(draft);
+    } else {
+      payload = strip(cfg.schema, draft);
+    }
+
+    setBusy(true);
     try {
-      await api(`/api/admin/portfolio/content/${section}`, { method: 'PUT', body: { data: strip(cfg.schema, draft) } });
-      reload();
-      setMsg('Saved. The home page now shows this.');
+      await api(`/api/admin/portfolio/content/${section}`, { method: 'PUT', body: { data: payload } });
+      await reload();
+      setPlanFieldErrors({});
+      setMsg(
+        isPlans
+          ? 'Saved all 4 pricing plans. Refresh the public Pricing section to view the updates.'
+          : 'Saved. The home page now shows this.',
+      );
     } catch (e) {
-      setMsg(errMsg(e));
+      setErrorMsg(errMsg(e));
     } finally {
       setBusy(false);
     }
@@ -250,28 +628,54 @@ export function ContentEditor({ section }) {
   async function reset() {
     if (!window.confirm('Go back to the original text for this section?')) return;
     setBusy(true);
+    setMsg('');
+    setErrorMsg('');
     try {
       await api(`/api/admin/portfolio/content/${section}`, { method: 'DELETE' });
-      setDraft(clone(cfg.fallback));
-      reload();
+      setDraft(isPlans ? toEditablePlans(cfg.fallback) : clone(cfg.fallback));
+      setPlanFieldErrors({});
+      await reload();
       setMsg('Restored the original.');
     } catch (e) {
-      setMsg(errMsg(e));
+      setErrorMsg(errMsg(e));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="max-w-2xl rounded-lg border border-stone-300 bg-white p-6 text-stone-900">
+    <div className={`${isPlans ? 'max-w-3xl' : 'max-w-2xl'} w-full rounded-lg border border-stone-300 bg-white p-4 text-stone-900 sm:p-6`}>
       <h3 className="mb-4 text-xl font-bold">{cfg.title}</h3>
-      <Node node={cfg.schema} value={draft} onChange={setDraft} />
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy} onClick={save} className="rounded-md bg-forest-700 px-6 py-2.5 font-semibold text-white hover:bg-forest-800 disabled:opacity-60">
-          {busy ? 'Saving…' : 'Save'}
+      {isPlans ? (
+        <PricingEditor
+          plans={draft}
+          onChange={(next) => {
+            setDraft(next);
+            if (errorMsg) setErrorMsg('');
+            if (Object.keys(planFieldErrors).length > 0) setPlanFieldErrors({});
+          }}
+          fieldErrors={planFieldErrors}
+        />
+      ) : (
+        <Node node={cfg.schema} value={draft} onChange={setDraft} />
+      )}
+      {errorMsg && (
+        <div role="alert" className="mt-5 rounded-md border border-red-300 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
+          {errorMsg}
+        </div>
+      )}
+      {msg && (
+        <div role="status" className="mt-5 rounded-md border border-forest-300 bg-forest-50 px-3.5 py-2.5 text-sm font-medium text-forest-900">
+          {msg}
+        </div>
+      )}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <button type="button" disabled={busy} onClick={save} className="min-h-[44px] rounded-md bg-forest-700 px-6 py-2.5 font-semibold text-white hover:bg-forest-800 disabled:opacity-60">
+          {busy ? 'Saving…' : isPlans ? 'Save pricing plans' : 'Save'}
         </button>
-        <button type="button" disabled={busy} onClick={reset} className="rounded-md border border-stone-300 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50">Restore original</button>
-        {msg && <span role="status" className="text-sm font-medium text-stone-700">{msg}</span>}
+        <button type="button" disabled={busy} onClick={reset} className="min-h-[44px] rounded-md border border-stone-300 px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50">
+          Restore original
+        </button>
       </div>
     </div>
   );

@@ -186,8 +186,33 @@ export const SECTIONS = {
   }),
   stats: z.array(tuple3).max(8),
   plans: z
-    .array(z.object({ id: str, emoji: str, name: str, lkr: num, usd: num, for: str, features: z.array(str).max(20), popular: z.boolean().optional() }))
-    .max(6),
+    .array(
+      z.object({
+        id: z.string().trim().min(1, "Each plan must have an id").max(80),
+        emoji: z.string().trim().min(1).max(60).default("scissors"),
+        name: z.string().trim().min(1, "Each plan must have a name").max(120),
+        price: z
+          .number({
+            required_error: "All four plans must have a valid price before saving",
+            invalid_type_error: "All four plans must have a valid price before saving",
+          })
+          .finite("Price must be a valid number")
+          .min(0, "Price must be 0 or greater")
+          .max(100000000, "Price is too large"),
+        currency: z.string().trim().min(1, "Each plan must have a currency").max(20),
+        billingPeriod: z.string().trim().min(1, "Each plan must have a billing period").max(60),
+        description: z.string().trim().min(1, "Each plan must have a description").max(600),
+        for: str.optional(),
+        lkr: num.optional(),
+        usd: num.optional(),
+        features: z
+          .array(z.string().trim().min(1).max(200))
+          .min(1, "Each plan must include at least one feature")
+          .max(20),
+        popular: z.boolean().optional(),
+      }),
+    )
+    .length(4, "Exactly four pricing plans are required before saving"),
   compare: z.array(z.array(z.union([str, z.boolean()])).min(2).max(8)).max(40),
   why: z.array(tuple3).max(12),
   stack: z.array(z.object({ group: str, items: z.array(z.tuple([str, str])).max(12) })).max(8),

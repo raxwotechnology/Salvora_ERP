@@ -96,14 +96,171 @@ export const ROLES = [
   },
 ];
 
+export const PRICING_PLAN_COUNT = 4;
+
 export const PLANS = [
-  { id: 'single', emoji: 'scissors', name: 'Single location', lkr: null, usd: null, for: 'For salons operating from one location.', features: ['Appointment and service management', 'Customer and beautician workspaces', 'Salon reporting'] },
-  { id: 'multi', emoji: 'location', name: 'Multiple locations', lkr: null, usd: null, for: 'For teams coordinating more than one branch.', features: ['Branch scheduling', 'Staff coordination', 'Branch-level reporting'] },
+  {
+    id: 'single',
+    emoji: 'scissors',
+    name: 'Single location',
+    price: null,
+    currency: 'LKR',
+    billingPeriod: 'per month',
+    description: 'For salons operating from one location.',
+    for: 'For salons operating from one location.',
+    lkr: null,
+    usd: null,
+    features: [
+      'Appointment and service management',
+      'Customer and beautician workspaces',
+      'Salon reporting',
+    ],
+    popular: false,
+  },
+  {
+    id: 'growth',
+    emoji: 'sparkle',
+    name: 'Growing salon',
+    price: null,
+    currency: 'LKR',
+    billingPeriod: 'per month',
+    description: 'For busy teams managing larger service menus and promotions.',
+    for: 'For busy teams managing larger service menus and promotions.',
+    lkr: null,
+    usd: null,
+    features: [
+      'Everything in Single location',
+      'Wedding packages and loyalty vouchers',
+      'Staff attendance and commission tracking',
+    ],
+    popular: true,
+  },
+  {
+    id: 'multi',
+    emoji: 'location',
+    name: 'Multiple locations',
+    price: null,
+    currency: 'LKR',
+    billingPeriod: 'per month',
+    description: 'For teams coordinating more than one branch.',
+    for: 'For teams coordinating more than one branch.',
+    lkr: null,
+    usd: null,
+    features: [
+      'Branch scheduling',
+      'Staff coordination across branches',
+      'Branch-level finance and reporting',
+    ],
+    popular: false,
+  },
+  {
+    id: 'enterprise',
+    emoji: 'dashboard',
+    name: 'Salon group',
+    price: null,
+    currency: 'LKR',
+    billingPeriod: 'per month',
+    description: 'For established salon groups with custom workflows and onboarding.',
+    for: 'For established salon groups with custom workflows and onboarding.',
+    lkr: null,
+    usd: null,
+    features: [
+      'Multi-branch executive oversight',
+      'Custom onboarding and data migration',
+      'Priority support and tailored workflows',
+    ],
+    popular: false,
+  },
 ];
+
+export function normalizePlan(plan = {}, index = 0) {
+  const fallback = PLANS[index] ?? {
+    id: `plan-${index + 1}`,
+    emoji: 'scissors',
+    name: '',
+    price: null,
+    currency: 'LKR',
+    billingPeriod: 'per month',
+    description: '',
+    features: [],
+    popular: false,
+  };
+  const rawPrice =
+    plan.price !== undefined && plan.price !== null && plan.price !== ''
+      ? Number(plan.price)
+      : plan.lkr != null
+        ? Number(plan.lkr)
+        : plan.usd != null
+          ? Number(plan.usd)
+          : null;
+  const price = Number.isFinite(rawPrice) && rawPrice >= 0 ? rawPrice : null;
+  const currency =
+    typeof plan.currency === 'string' && plan.currency.trim()
+      ? plan.currency.trim()
+      : plan.lkr != null
+        ? 'LKR'
+        : plan.usd != null
+          ? 'USDT'
+          : fallback.currency || 'LKR';
+  const billingPeriod =
+    typeof plan.billingPeriod === 'string' && plan.billingPeriod.trim()
+      ? plan.billingPeriod.trim()
+      : fallback.billingPeriod || 'per month';
+  const description =
+    typeof plan.description === 'string'
+      ? plan.description
+      : typeof plan.for === 'string'
+        ? plan.for
+        : fallback.description || '';
+  const features = Array.isArray(plan.features)
+    ? plan.features.map((f) => String(f ?? ''))
+    : [];
+  return {
+    id: typeof plan.id === 'string' && plan.id.trim() ? plan.id.trim() : fallback.id,
+    emoji: typeof plan.emoji === 'string' && plan.emoji.trim() ? plan.emoji.trim() : fallback.emoji,
+    name: typeof plan.name === 'string' ? plan.name : fallback.name,
+    price,
+    currency,
+    billingPeriod,
+    description,
+    for: description,
+    features,
+    popular: Boolean(plan.popular),
+  };
+}
+
+/**
+ * Ensures the public pricing section always renders exactly 4 cards.
+ * Preserves existing saved plans and pads with default templates (without inventing prices) if fewer than 4.
+ */
+export function normalizePublicPlans(saved) {
+  const source = Array.isArray(saved) && saved.length > 0 ? saved : PLANS;
+  const normalized = source.slice(0, PRICING_PLAN_COUNT).map((plan, index) => normalizePlan(plan, index));
+  const usedIds = new Set(normalized.map((p) => p.id));
+  while (normalized.length < PRICING_PLAN_COUNT) {
+    const nextFallback = PLANS.find((p) => !usedIds.has(p.id)) ?? PLANS[normalized.length] ?? PLANS[0];
+    const pad = normalizePlan(nextFallback, normalized.length);
+    if (usedIds.has(pad.id)) pad.id = `plan-${normalized.length + 1}`;
+    usedIds.add(pad.id);
+    normalized.push(pad);
+  }
+  return normalized;
+}
+
+export function formatPlanPrice(plan) {
+  if (plan?.price == null || !Number.isFinite(Number(plan.price))) return 'Contact for pricing';
+  const amount = Number(plan.price).toLocaleString();
+  const currency = (plan.currency || '').trim();
+  if (!currency) return amount;
+  if (/^[$€£¥₹]$/.test(currency)) return `${currency}${amount}`;
+  return `${currency} ${amount}`;
+}
+
 export const COMPARE = [
-  ['Appointment management', true, true],
-  ['Customer and beautician workspaces', true, true],
-  ['Operating locations', 'One branch', 'Multiple branches'],
+  ['Appointment management', true, true, true, true],
+  ['Customer and beautician workspaces', true, true, true, true],
+  ['Promotions, vouchers and loyalty', false, true, true, true],
+  ['Operating locations', 'One branch', 'One branch', 'Multiple branches', 'Salon group'],
 ];
 
 export const WHY_US = [

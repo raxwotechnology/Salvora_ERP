@@ -3,6 +3,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import {
   NAV, STATS, ROLES, PLANS, COMPARE, WHY_US, STACK, RAXWO, HERO, BOOKING,
+  formatPlanPrice, normalizePublicPlans,
 } from './portfolioData';
 import { Icon } from './Icon';
 import { CustomDatePicker, CustomSelect, CustomTimePicker } from './FormControls';
@@ -598,51 +599,44 @@ function Videos() {
 /* ---------- pricing ---------- */
 
 function Pricing() {
-  const plans = useSection('plans', PLANS);
+  const plans = normalizePublicPlans(useSection('plans', PLANS));
   const compare = useSection('compare', COMPARE);
-  const [cur, setCur] = useState('lkr');
-  const price = (p) => (p[cur] == null ? 'Custom' : cur === 'lkr' ? `LKR ${p.lkr.toLocaleString()}` : `${p.usd} USDT`);
 
   return (
     <section data-section="pricing" className="relative overflow-hidden bg-forest-100/70 py-24 text-slate-900">
       <div className={`${WRAP} relative`}>
         <SectionTitle id="pricing" kicker="Pricing" title="Find the right setup for your salon" />
-        {plans.some((p) => p.lkr != null || p.usd != null) && <div className="-mt-6 mb-12 flex justify-center">
-          <div className="relative inline-flex rounded-full bg-slate-100 p-1">
-            {[['lkr', 'LKR'], ['usd', 'USDT']].map(([c, l]) => (
-              <button type="button" key={c} onClick={() => setCur(c)} className={`relative rounded-full px-7 py-2 text-sm font-bold transition-colors ${cur === c ? 'text-forest-800' : 'text-slate-500'}`}>
-                {cur === c && <motion.span layoutId="cur-pill" className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-                <span className="relative">{l}</span>
-              </button>
-            ))}
-          </div>
-        </div>}
 
-        <div className="grid gap-6 pt-4 md:grid-cols-2 lg:grid-cols-2">
-          {plans.map((p, i) => (
-            <Reveal key={p.id} delay={i * 0.08}>
-              <div className={`relative flex h-full flex-col rounded-3xl border bg-white p-7 transition hover:-translate-y-2 hover:shadow-xl hover:shadow-forest-900/10 ${p.popular ? 'border-forest-500 shadow-[0_20px_60px_-10px_rgba(85,169,130,0.3)] lg:-mt-4 lg:pb-11' : 'border-slate-200 shadow-sm'}`}>
-                {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-mint-400 to-forest-600 px-4 py-1 text-xs font-bold tracking-wide text-white"><Icon name="star" className="mr-1 h-3 w-3" /> MOST POPULAR</span>}
-                <div className="text-3xl"><Icon name={p.emoji} className="h-7 w-7 text-forest-700" /></div>
-                <h3 className="mt-2 text-xl font-bold md:text-2xl">{p.name}</h3>
-                <p className="text-sm text-slate-500">{p.for}</p>
-                <div className="mt-5 min-h-[40px]">
-                  <AnimatePresence mode="wait">
-                    <motion.div key={cur} initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -24, opacity: 0 }} transition={{ duration: 0.25 }} className="text-2xl font-bold tracking-tight md:text-3xl">{price(p)}</motion.div>
-                  </AnimatePresence>
+        <div className="grid gap-6 pt-4 sm:grid-cols-2 xl:grid-cols-4">
+          {plans.map((p, i) => {
+            const hasPrice = p.price != null && Number.isFinite(Number(p.price));
+            return (
+              <Reveal key={p.id || i} delay={i * 0.08}>
+                <div
+                  data-plan-card=""
+                  data-plan-id={p.id}
+                  className={`relative flex h-full flex-col rounded-3xl border bg-white p-7 transition hover:-translate-y-2 hover:shadow-xl hover:shadow-forest-900/10 ${p.popular ? 'border-forest-500 shadow-[0_20px_60px_-10px_rgba(85,169,130,0.3)] xl:-mt-4 xl:pb-11' : 'border-slate-200 shadow-sm'}`}
+                >
+                  {p.popular && <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-gradient-to-r from-mint-400 to-forest-600 px-4 py-1 text-xs font-bold tracking-wide text-white"><Icon name="star" className="mr-1 h-3 w-3" /> MOST POPULAR</span>}
+                  <div className="text-3xl"><Icon name={p.emoji} className="h-7 w-7 text-forest-700" /></div>
+                  <h3 className="mt-2 text-xl font-bold md:text-2xl">{p.name}</h3>
+                  <p className="mt-1 text-sm text-slate-500">{p.description}</p>
+                  <div className="mt-5 min-h-[40px]">
+                    <div className="text-2xl font-bold tracking-tight md:text-3xl">{formatPlanPrice(p)}</div>
+                  </div>
+                  {hasPrice && p.billingPeriod && <div className="text-sm text-slate-500">{p.billingPeriod}</div>}
+                  <ul className="mt-6 flex-1 space-y-2.5 text-sm">
+                    {p.features.map((f, fi) => (
+                      <li key={`${fi}-${f}`} className="flex gap-2.5"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest-50 text-[11px] font-bold text-forest-700"><Icon name="check" className="h-4 w-4" /></span>{f}</li>
+                    ))}
+                  </ul>
+                  <a href="#contact" className={`mt-8 rounded-full py-3.5 text-center font-bold transition ${p.popular ? 'bg-gradient-to-r from-forest-600 to-forest-700 text-white shadow-lg shadow-forest-600/30 hover:from-forest-700 hover:to-forest-800' : 'border border-forest-200 text-forest-700 hover:border-forest-300 hover:bg-forest-50'}`}>
+                    {hasPrice ? 'Enquire about this plan' : 'Request a quote'}
+                  </a>
                 </div>
-                {p[cur] != null && <div className="text-sm text-slate-500">per month</div>}
-                <ul className="mt-6 flex-1 space-y-2.5 text-sm">
-                  {p.features.map((f) => (
-                    <li key={f} className="flex gap-2.5"><span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-forest-50 text-[11px] font-bold text-forest-700"><Icon name="check" className="h-4 w-4" /></span>{f}</li>
-                  ))}
-                </ul>
-                <a href="#contact" className={`mt-8 rounded-full py-3.5 text-center font-bold transition ${p.popular ? 'bg-gradient-to-r from-forest-600 to-forest-700 text-white shadow-lg shadow-forest-600/30 hover:from-forest-700 hover:to-forest-800' : 'border border-forest-200 text-forest-700 hover:border-forest-300 hover:bg-forest-50'}`}>
-                  {p[cur] == null ? 'Request a quote' : 'Enquire about this plan'}
-                </a>
-              </div>
-            </Reveal>
-          ))}
+              </Reveal>
+            );
+          })}
         </div>
 
         <h3 className="mb-6 mt-16 text-center text-2xl font-bold tracking-tight md:mt-24 md:text-3xl">Compare plans</h3>
@@ -985,7 +979,7 @@ function About() {
 
 function Contact() {
   const BRAND = useBrand();
-  const plans = useSection('plans', PLANS);
+  const plans = normalizePublicPlans(useSection('plans', PLANS));
   const booking = { ...BOOKING, ...useSection('booking', BOOKING) };
   const services = booking.services?.length ? booking.services : BOOKING.services;
   const [sent, setSent] = useState(null);
