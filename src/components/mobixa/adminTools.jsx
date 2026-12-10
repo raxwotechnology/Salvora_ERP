@@ -1,7 +1,40 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, errMsg } from '@/lib/client-api';
 import { optimizeImage } from '@/lib/media-utils';
-import { BRAND, ROLES } from './portfolioData';
+import { BRAND, RAXWO, ROLES } from './portfolioData';
+
+function sendFormWithProgress(url, method, formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.withCredentials = true;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && typeof onProgress === 'function') {
+        onProgress(Math.round((event.loaded / event.total) * 100));
+      }
+    };
+    xhr.onload = () => {
+      let data = {};
+      try {
+        data = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        data = {};
+      }
+      if (xhr.status === 401 && typeof window !== 'undefined') {
+        window.location.href = '/admin/login';
+        reject(new Error('Please sign in again'));
+        return;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(data);
+      } else {
+        reject(new Error(data.error ?? 'Could not save'));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error. Check your connection and try again.'));
+    xhr.send(formData);
+  });
+}
 
 export function cloudinaryUrl(url, width) {
   if (typeof url !== 'string') return '';
@@ -62,10 +95,14 @@ const HERO_SCREENS = [['hero-dashboard', 'Hero — admin dashboard'], ['hero-cus
 const FILE = ['file', 'Image (JPG, PNG or WebP, max 2 MB)', 'file'];
 export const KINDS = {
   logo: { title: 'Site logo', fields: [['name', 'Logo name'], FILE] },
-  client: { title: 'Client logos', fields: [['name', 'Client name'], FILE] },
+  client: { title: 'Trusted customers', fields: [['name', 'Customer / salon name'], FILE] },
   gallery: {
     title: 'Gallery photos',
-    fields: [['title', 'Caption'], ['galleryType', 'Type', 'select', [['system', 'System screenshot'], ['shop', 'Used in a salon']]], FILE],
+    fields: [['title', 'Caption'], ['galleryType', 'Category', 'select', [['system', 'System Screenshots'], ['shop', 'In-Salon Photos']]], FILE],
+  },
+  website: {
+    title: 'Website screenshots',
+    fields: [['shop', 'Company website', 'select', []], ['title', 'Screenshot caption'], FILE],
   },
   testimonial: {
     title: 'Testimonials',
@@ -73,10 +110,15 @@ export const KINDS = {
   },
   video: {
     title: 'Feature videos',
-    fields: [['title', 'Video title'], ['youtube', 'YouTube link'], ['steps', 'Steps shown beside the video (one per line, optional)', 'textarea']],
+    fields: [
+      ['title', 'Feature title'],
+      ['text', 'Short description', 'textarea'],
+      ['youtube', 'Video URL (YouTube, Vimeo, or Cloudinary video URL)'],
+      ['steps', 'Numbered explanation steps (one step per line)', 'textarea'],
+    ],
   },
   screen: {
-    title: 'Screenshots',
+    title: 'Product screenshots',
     fields: [['title', 'Screen', 'select', HERO_SCREENS], ['device', 'Device', 'select', [['pc', 'PC'], ['tab', 'Tablet'], ['mobile', 'Mobile']]], FILE],
   },
   voice: { title: 'Customer voice videos', fields: [['name', 'Customer name'], ['shop', 'Salon'], ['youtube', 'YouTube link']] },
@@ -95,10 +137,18 @@ export function Manager({ kind, onClose, inline = false }) {
     ),
   ]);
   const shotOptions = [...shots];
+  const websiteList = Array.isArray(content.about?.websites) && content.about.websites.length > 0
+    ? content.about.websites
+    : RAXWO.websites;
+  const websiteOptions = websiteList.map((w) => [w.id || w.name, w.name]);
+  const websiteNames = new Map(websiteOptions);
   const fields = kind === 'screen'
     ? [['title', 'Screen', 'select', shotOptions], ...cfg.fields.slice(1)]
-    : cfg.fields;
+    : kind === 'website'
+      ? [['shop', 'Company website', 'select', websiteOptions], ...cfg.fields.slice(1)]
+      : cfg.fields;
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [file, setFile] = useState(null);
@@ -110,6 +160,8 @@ export function Manager({ kind, onClose, inline = false }) {
   const createFileRef = useRef(null);
   const editFileRef = useRef(null);
   const isImage = fields.some(([, , type]) => type === 'file');
+  const isVideo = kind === 'video';
+  const supportsStatus = isImage || isVideo || kind === 'testimonial' || kind === 'voice';
   const cloudinaryReady = imageStorage === 'cloudinary';
 
   const currentSlotItem = kind === 'logo'
@@ -154,7 +206,19 @@ export function Manager({ kind, onClose, inline = false }) {
   function startEdit(item, label) {
     setError('');
     setNotice('');
-    setEditing({ id: item.id, label, initialLabel: label, file: null });
+    setEditing({
+      id: item.id,
+      label,
+      initialLabel: label,
+      galleryType: item.galleryType ?? 'system',
+      initialGalleryType: item.galleryType ?? 'system',
+      shop: item.shop ?? websiteOptions[0]?.[0] ?? '',
+      initialShop: item.shop ?? '',
+      text: item.text ?? '',
+      youtube: item.videoUrl || (item.youtube ? `https://www.youtube.com/watch?v=${item.youtube}` : ''),
+      steps: (item.steps ?? []).join('\n'),
+      file: null,
+    });
   }
 
   function cancelEdit() {
@@ -162,27 +226,21 @@ export function Manager({ kind, onClose, inline = false }) {
     if (editFileRef.current) editFileRef.current.value = '';
   }
 
-  async function add(e) {
-    e.preventDefault();
-    const form = e.currentTarget;
+  async function reorder(index, delta) {
+    const target = index + delta;
+    if (target < 0 || target >= list.length) return;
+    const next = [...list];
+    [next[index], next[target]] = [next[target], next[index]];
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const body = new FormData(form);
-      body.set('kind', kind);
-      const res = await fetch('/api/admin/portfolio', { method: 'POST', body, credentials: 'same-origin' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'Could not save');
-      form.reset();
-      if (kind === 'screen') {
-        setSelectedShot(shotOptions[0]?.[0] ?? 'hero-dashboard');
-        setSelectedDevice('pc');
-      }
-      clearCreateFile();
-      const message = data.item.status === 'draft' ? 'Draft saved to Cloudinary. Publish it when ready.' : 'Saved to Cloudinary and published.';
-      setNotice(data.cleanupFailed ? `${message} The previous Cloudinary file still needs cleanup.` : message);
+      await api('/api/admin/portfolio/reorder', {
+        method: 'PUT',
+        body: { ids: next.map((it) => it.id) },
+      });
       await reload();
+      setNotice('Display order updated.');
     } catch (err) {
       setError(errMsg(err));
     } finally {
@@ -190,8 +248,50 @@ export function Manager({ kind, onClose, inline = false }) {
     }
   }
 
+  async function add(e) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    setBusy(true);
+    setUploadProgress(isImage ? 0 : null);
+    setError('');
+    setNotice('');
+    try {
+      const body = new FormData(form);
+      body.set('kind', kind);
+      const data = isImage
+        ? await sendFormWithProgress('/api/admin/portfolio', 'POST', body, setUploadProgress)
+        : await (async () => {
+            const res = await fetch('/api/admin/portfolio', { method: 'POST', body, credentials: 'same-origin' });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(json.error ?? 'Could not save');
+            return json;
+          })();
+      form.reset();
+      if (kind === 'screen') {
+        setSelectedShot(shotOptions[0]?.[0] ?? 'hero-dashboard');
+        setSelectedDevice('pc');
+      }
+      clearCreateFile();
+      const message = isImage
+        ? data.item.status === 'draft'
+          ? 'Draft saved to Cloudinary. Publish it when ready.'
+          : 'Saved to Cloudinary and published.'
+        : data.item.status === 'draft'
+          ? 'Saved as draft.'
+          : 'Saved and published.';
+      setNotice(data.cleanupFailed ? `${message} The previous Cloudinary file still needs cleanup.` : message);
+      await reload();
+    } catch (err) {
+      setError(errMsg(err));
+    } finally {
+      setBusy(false);
+      setUploadProgress(null);
+    }
+  }
+
   async function update(item, changes) {
     setBusy(true);
+    setUploadProgress(changes.file ? 0 : null);
     setError('');
     setNotice('');
     try {
@@ -200,14 +300,10 @@ export function Manager({ kind, onClose, inline = false }) {
         const body = new FormData();
         body.set('file', changes.file);
         if (changes.label && item.kind !== 'screen') body.set('label', changes.label);
+        if (changes.galleryType) body.set('galleryType', changes.galleryType);
+        if (changes.shop) body.set('shop', changes.shop);
         if (changes.status) body.set('status', changes.status);
-        const res = await fetch(`/api/admin/portfolio/${item.id}`, {
-          method: 'PATCH',
-          body,
-          credentials: 'same-origin',
-        });
-        data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error ?? 'Could not update image');
+        data = await sendFormWithProgress(`/api/admin/portfolio/${item.id}`, 'PATCH', body, setUploadProgress);
       } else {
         data = await api(`/api/admin/portfolio/${item.id}`, { method: 'PATCH', body: changes });
       }
@@ -217,13 +313,14 @@ export function Manager({ kind, onClose, inline = false }) {
         ? 'Replacement image saved to Cloudinary.'
         : changes.status
           ? (updated.status === 'published' ? 'Published to the site.' : 'Moved to drafts.')
-          : 'Label saved.';
+          : 'Changes saved.';
       setNotice(data.cleanupFailed ? `${message} The previous Cloudinary file still needs cleanup.` : message);
       await reload();
     } catch (err) {
       setError(errMsg(err));
     } finally {
       setBusy(false);
+      setUploadProgress(null);
     }
   }
 
@@ -330,11 +427,22 @@ export function Manager({ kind, onClose, inline = false }) {
               )}
             </label>
           ))}
-          {isImage && <label className="text-sm font-semibold">Visibility for new images
-            <select name="status" className={box}><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select>
+          {supportsStatus && <label className="text-sm font-semibold">Visibility
+            <select name="status" defaultValue={isImage ? 'draft' : 'published'} className={box}><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select>
           </label>}
-          {notice && <p role="status" className="text-sm font-medium text-forest-800">{notice}</p>}
-          {error && <p role="alert" className="text-sm font-medium text-red-700">{error}</p>}
+          {uploadProgress !== null && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs font-semibold text-forest-800">
+                <span>Uploading to Cloudinary…</span>
+                <span>{uploadProgress}%</span>
+              </div>
+              <div className="h-2 w-full overflow-hidden rounded-full bg-forest-100">
+                <div className="h-full rounded-full bg-forest-600 transition-all" style={{ width: `${uploadProgress}%` }} />
+              </div>
+            </div>
+          )}
+          {notice && <p role="status" className="rounded-md border border-forest-200 bg-forest-50 px-3 py-2 text-sm font-medium text-forest-800">{notice}</p>}
+          {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</p>}
           <button disabled={busy || (isImage && !cloudinaryReady)} className="rounded-md bg-forest-700 py-2.5 font-semibold text-white hover:bg-forest-800 disabled:opacity-60">
             {busy ? 'Saving…' : isImage ? (currentSlotUrl ? 'Replace saved image' : 'Save image') : 'Add to site'}
           </button>
@@ -345,10 +453,17 @@ export function Manager({ kind, onClose, inline = false }) {
             <h4 className="mb-3 text-sm font-bold">{isImage ? 'Saved Cloudinary images' : 'Added so far'}</h4>
             {list.length === 0 && <p className="rounded-lg border border-dashed border-stone-300 p-4 text-sm text-stone-600">No images uploaded in this section yet.</p>}
             <ul className="space-y-1.5">
-              {list.map((it) => {
+              {list.map((it, index) => {
                 const label = it.kind === 'screen' ? shots.get(it.title) ?? it.title : it.title || it.name;
                 const savedUrl = cloudinaryUrl(it.imageUrl);
                 const isEditingItem = editing?.id === it.id;
+                const metaLabel = it.kind === 'gallery'
+                  ? (it.galleryType === 'shop' ? 'In-Salon Photos' : 'System Screenshots')
+                  : it.kind === 'website'
+                    ? (websiteNames.get(it.shop) || it.shop)
+                    : it.videoSource
+                      ? it.videoSource.toUpperCase()
+                      : '';
                 return (
                   <li key={it.id} className="rounded-lg border border-stone-200 px-3 py-3 text-sm">
                     <div className="flex items-center gap-3">
@@ -363,27 +478,76 @@ export function Manager({ kind, onClose, inline = false }) {
                       ) : null}
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-semibold">{label}{it.device ? ` · ${it.device}` : ''}</p>
-                        {isImage && <p className="mt-1 text-xs font-medium text-stone-600">{it.status === 'draft' ? 'Draft' : 'Published'} · {savedUrl ? 'Cloudinary' : 'No image'}</p>}
+                        <p className="mt-1 text-xs font-medium text-stone-600">
+                          {it.status === 'draft' ? 'Draft' : 'Published'}
+                          {metaLabel ? ` · ${metaLabel}` : ''}
+                          {isImage ? ` · ${savedUrl ? 'Cloudinary' : 'No image'}` : ''}
+                        </p>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                      {isImage && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
-                      {isImage && <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">{it.kind === 'screen' ? 'Replace image' : 'Edit / Replace image'}</button>}
+                      {supportsStatus && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
+                      {(isImage || isVideo) && <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">{it.kind === 'screen' ? 'Replace image' : isVideo ? 'Edit video' : 'Edit / Replace image'}</button>}
+                      {list.length > 1 && (
+                        <>
+                          <button type="button" disabled={busy || index === 0} onClick={() => reorder(index, -1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move up</button>
+                          <button type="button" disabled={busy || index === list.length - 1} onClick={() => reorder(index, 1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move down</button>
+                        </>
+                      )}
                       <button type="button" disabled={busy} onClick={() => remove(it)} className="font-semibold text-red-700 hover:underline">Delete</button>
                     </div>
-                    {isEditingItem && (
+                    {isEditingItem && isVideo && (
+                      <form
+                        className="mt-3 space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          update(it, {
+                            title: editing.label.trim(),
+                            text: editing.text.trim(),
+                            youtube: editing.youtube.trim(),
+                            steps: editing.steps,
+                          });
+                        }}
+                      >
+                        <label className="block font-semibold">
+                          Feature title
+                          <input value={editing.label} required maxLength={100} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, label: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Short description
+                          <textarea rows={2} maxLength={400} className={box} value={editing.text} onChange={(e) => setEditing((prev) => ({ ...prev, text: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Video URL (YouTube, Vimeo, or Cloudinary)
+                          <input value={editing.youtube} required maxLength={400} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, youtube: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Numbered explanation steps (one per line)
+                          <textarea rows={3} maxLength={800} className={box} value={editing.steps} onChange={(e) => setEditing((prev) => ({ ...prev, steps: e.target.value }))} />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button disabled={busy} className="btn-admin">{busy ? 'Saving…' : 'Save video'}</button>
+                          <button type="button" disabled={busy} className="btn-admin-ghost" onClick={cancelEdit}>Cancel</button>
+                        </div>
+                      </form>
+                    )}
+                    {isEditingItem && isImage && (
                       <form
                         className="mt-3 space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3"
                         onSubmit={(event) => {
                           event.preventDefault();
                           const trimmedLabel = editing.label.trim();
                           const labelChanged = it.kind !== 'screen' && trimmedLabel && trimmedLabel !== editing.initialLabel;
-                          if (!editing.file && !labelChanged) {
-                            setError('Choose a replacement image or update the label before saving.');
+                          const galleryTypeChanged = it.kind === 'gallery' && editing.galleryType !== editing.initialGalleryType;
+                          const shopChanged = it.kind === 'website' && editing.shop !== editing.initialShop;
+                          if (!editing.file && !labelChanged && !galleryTypeChanged && !shopChanged) {
+                            setError('Choose a replacement image or update a field before saving.');
                             return;
                           }
                           update(it, {
                             ...(labelChanged ? { label: trimmedLabel } : {}),
+                            ...(galleryTypeChanged ? { galleryType: editing.galleryType } : {}),
+                            ...(shopChanged ? { shop: editing.shop } : {}),
                             ...(editing.file ? { file: editing.file } : {}),
                           });
                         }}
@@ -398,6 +562,23 @@ export function Manager({ kind, onClose, inline = false }) {
                             </div>
                           )}
                         </div>
+                        {it.kind === 'gallery' && (
+                          <label className="block font-semibold">
+                            Category
+                            <select className={box} value={editing.galleryType} onChange={(e) => setEditing((prev) => ({ ...prev, galleryType: e.target.value }))}>
+                              <option value="system">System Screenshots</option>
+                              <option value="shop">In-Salon Photos</option>
+                            </select>
+                          </label>
+                        )}
+                        {it.kind === 'website' && (
+                          <label className="block font-semibold">
+                            Company website
+                            <select className={box} value={editing.shop} onChange={(e) => setEditing((prev) => ({ ...prev, shop: e.target.value }))}>
+                              {websiteOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {it.kind !== 'screen' && (
                           <label className="block font-semibold">
                             Image label

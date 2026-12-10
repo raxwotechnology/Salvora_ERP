@@ -9,6 +9,7 @@ import {
   PRICING_PLAN_COUNT,
   RAXWO,
   ROLES,
+  SERVICES,
   STACK,
   STATS,
   WHY_US,
@@ -81,6 +82,24 @@ export const SECTIONS = {
     ]),
   },
   stats: { title: 'Numbers', fallback: STATS, schema: rows(null, 'Numbers', ['Icon name', 'Value (e.g. 50+)', 'Label'], ['', '', '']) },
+  services: {
+    title: 'Salon services',
+    fallback: SERVICES,
+    schema: list(
+      null,
+      'Salon services (Hair Styling, Facial Treatment, Wedding Packages, etc.)',
+      [
+        text('id', 'Id (letters/dashes)'),
+        text('name', 'Service name'),
+        text('category', 'Category'),
+        text('duration', 'Duration (e.g. 45 min)'),
+        text('price', 'Price (optional — leave blank if configurable)'),
+        area('description', 'Description'),
+        bool('visible', 'Visible on public website'),
+      ],
+      { id: 'new-service', name: 'New salon service', category: 'Beauty Services', duration: '45 min', price: '', description: '', visible: true },
+    ),
+  },
   plans: {
     title: 'Pricing',
     fallback: PLANS,
@@ -96,8 +115,17 @@ export const SECTIONS = {
     schema: list(null, 'Groups', [text('group', 'Group name'), pairs('items', 'Items (one per line: icon | name)')], { group: 'New group', items: [] }),
   },
   about: {
-    title: 'About the product', fallback: RAXWO,
-    schema: obj([area('about', 'About text'), rows('values', 'Mission / vision / promise', ['Icon name', 'Title', 'Text'], ['', '', '']), list('websites', 'Websites (their pictures come from files in /public/portfolio/raxwo)', [text('name', 'Name'), text('url', 'Website link')], { name: '', url: '' })]),
+    title: 'About & websites', fallback: RAXWO,
+    schema: obj([
+      area('about', 'About text'),
+      rows('values', 'Mission / vision / promise', ['Icon name', 'Title', 'Text'], ['', '', '']),
+      list(
+        'websites',
+        'Company websites (upload screenshots in Website screenshots tab)',
+        [text('id', 'Website key (e.g. raxwo-lk, raxwo-net)'), text('name', 'Website name'), text('url', 'Website URL (https://...)'), bool('visible', 'Show on public website')],
+        { id: 'company-site', name: 'Company Website', url: '', visible: true },
+      ),
+    ]),
   },
   roles: {
     title: 'Features by role', fallback: ROLES,
@@ -259,6 +287,7 @@ function makeBlankPlan(existingPlans) {
     description: template?.description ?? '',
     featuresText: (template?.features ?? []).join('\n'),
     popular: false,
+    visible: true,
   };
 }
 
@@ -276,6 +305,7 @@ function toEditablePlans(saved) {
       description: p.description,
       featuresText: p.features.join('\n'),
       popular: Boolean(p.popular),
+      visible: p.visible !== false,
     };
   });
 }
@@ -284,7 +314,7 @@ function parsePlanPrice(raw) {
   const trimmed = String(raw ?? '').trim();
   if (!trimmed) return null;
   const n = Number(trimmed);
-  if (!Number.isFinite(n) || n < 0) return null;
+  if (!Number.isFinite(n) || n < 0) return Number.NaN;
   return n;
 }
 
@@ -302,7 +332,8 @@ function validateEditablePlans(plans) {
     const label = plan.name.trim() ? `Plan ${index + 1} (${plan.name.trim()})` : `Plan ${index + 1}`;
     const err = {};
     if (!plan.name.trim()) err.name = 'Enter a plan name.';
-    if (parsePlanPrice(plan.price) === null) err.price = 'Enter a valid price (0 or higher).';
+    const parsedPrice = parsePlanPrice(plan.price);
+    if (Number.isNaN(parsedPrice)) err.price = 'Enter a valid number (0 or higher), or leave blank for Contact for Pricing.';
     if (!plan.currency.trim()) err.currency = 'Enter a currency (e.g. LKR or USD).';
     if (!plan.billingPeriod.trim()) err.billingPeriod = 'Enter a billing period (e.g. per month).';
     if (!plan.description.trim()) err.description = 'Enter a short description.';
@@ -332,7 +363,8 @@ function serializeEditablePlans(plans) {
     }
     usedIds.add(id);
     const description = plan.description.trim();
-    const price = parsePlanPrice(plan.price);
+    const parsedPrice = parsePlanPrice(plan.price);
+    const price = parsedPrice === null || Number.isNaN(parsedPrice) ? null : parsedPrice;
     const currency = plan.currency.trim();
     return {
       id,
@@ -343,10 +375,11 @@ function serializeEditablePlans(plans) {
       billingPeriod: plan.billingPeriod.trim(),
       description,
       for: description,
-      lkr: currency.toUpperCase() === 'LKR' ? price : null,
-      usd: currency.toUpperCase() === 'USDT' || currency.toUpperCase() === 'USD' ? price : null,
+      lkr: price != null && currency.toUpperCase() === 'LKR' ? price : null,
+      usd: price != null && (currency.toUpperCase() === 'USDT' || currency.toUpperCase() === 'USD') ? price : null,
       features: String(plan.featuresText ?? '').split('\n').map((x) => x.trim()).filter(Boolean),
       popular: Boolean(plan.popular),
+      visible: plan.visible !== false,
     };
   });
 }
@@ -547,15 +580,26 @@ function PricingEditor({ plans, onChange, fieldErrors }) {
                   {err.featuresText && <span className="mt-1 block text-xs font-medium text-red-700">{err.featuresText}</span>}
                 </label>
 
-                <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(plan.popular)}
-                    onChange={(e) => updatePlan(index, { popular: e.target.checked })}
-                    className="h-4 w-4 accent-forest-700"
-                  />
-                  Mark as most popular
-                </label>
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(plan.popular)}
+                      onChange={(e) => updatePlan(index, { popular: e.target.checked })}
+                      className="h-4 w-4 accent-forest-700"
+                    />
+                    Mark as most popular
+                  </label>
+                  <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={plan.visible !== false}
+                      onChange={(e) => updatePlan(index, { visible: e.target.checked })}
+                      className="h-4 w-4 accent-forest-700"
+                    />
+                    Published
+                  </label>
+                </div>
               </div>
             </div>
           );

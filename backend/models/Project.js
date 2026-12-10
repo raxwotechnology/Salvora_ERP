@@ -1,7 +1,7 @@
 import mongoose, { Schema } from "mongoose";
 const ProjectSchema = new Schema(
   {
-    slug: { type: String, required: true, unique: true, default: "mobixa" },
+    slug: { type: String, required: true, unique: true, default: "salvora" },
     title: { type: String, required: true, trim: true },
     subtitle: { type: String, default: "" },
     eyebrow: { type: String, default: "" },

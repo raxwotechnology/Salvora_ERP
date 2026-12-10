@@ -26,8 +26,8 @@ async function main() {
     await Admin.create({ name, email, passwordHash: await bcrypt.hash(password, 12) });
     console.log(`Created admin ${email}.`);
   }
-  if (!(await Project.exists({ slug: "mobixa" }))) {
-    await Project.create({ slug: "mobixa", ...DEFAULT_PROJECT });
+  if (!(await Project.exists({ slug: "salvora" }))) {
+    await Project.create({ slug: "salvora", ...DEFAULT_PROJECT });
     console.log("Created the default Salvora project content.");
   }
   if (!(await Settings.exists({ key: "main" }))) {

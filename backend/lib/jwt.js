@@ -1,6 +1,7 @@
 // Session token helpers.
 import { SignJWT, jwtVerify } from "jose";
-export const SESSION_COOKIE = "mobixa_admin";
+export const SESSION_COOKIE = "salvora_admin";
+export const LEGACY_SESSION_COOKIE = "mobixa_admin";
 export const SESSION_SECONDS = 60 * 60 * 12; // 12 hours
 function secretKey() {
   const secret = process.env.AUTH_SECRET;

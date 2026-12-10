@@ -1,6 +1,6 @@
 import { connectDb } from "./db.js";
 import { Admin } from "../models/Admin.js";
-import { SESSION_COOKIE, SESSION_SECONDS, verifySession } from "./jwt.js";
+import { LEGACY_SESSION_COOKIE, SESSION_COOKIE, SESSION_SECONDS, verifySession } from "./jwt.js";
 import { ApiError } from "./api.js";
 
 function readCookie(req, name) {
@@ -13,7 +13,8 @@ function readCookie(req, name) {
 
 /** Reads the session cookie, then confirms the account still exists, is active and the token is current. */
 export async function getCurrentAdmin(req) {
-  const session = await verifySession(readCookie(req, SESSION_COOKIE));
+  const token = readCookie(req, SESSION_COOKIE) || readCookie(req, LEGACY_SESSION_COOKIE);
+  const session = await verifySession(token);
   if (!session) return null;
   try {
     await connectDb();
@@ -59,4 +60,7 @@ const cookieOptions = () => ({
 export const setSessionCookie = (res, token) =>
   res.cookie(SESSION_COOKIE, token, { ...cookieOptions(), maxAge: SESSION_SECONDS * 1000 });
 
-export const clearSessionCookie = (res) => res.cookie(SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+export const clearSessionCookie = (res) => {
+  res.cookie(SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+  res.cookie(LEGACY_SESSION_COOKIE, "", { ...cookieOptions(), maxAge: 0 });
+};

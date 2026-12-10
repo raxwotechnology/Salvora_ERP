@@ -7,7 +7,7 @@ const GROUPS = [
   ["Photos, videos and feedback", Object.entries(KINDS).map(([k, c]) => [k, c.title])],
 ];
 
-const MEDIA_GROUPS = [["Image type", ["screen", "gallery", "logo", "client"].map((key) => [key, KINDS[key].title])]];
+const MEDIA_GROUPS = [["Image type", ["screen", "gallery", "website", "logo", "client"].map((key) => [key, KINDS[key].title])]];
 
 function Editor({ media }) {
   const { loaded, loadError, reload } = usePortfolio();

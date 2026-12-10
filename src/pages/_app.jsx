@@ -24,7 +24,7 @@ export default function SalvoraApp({ Component, pageProps }) {
       <Head>
         <title>{isAdmin ? "Admin — Salvora Portfolio" : "Salvora — Salon Management System"}</title>
         <meta name="description" content="Salvora brings salon appointments, beauticians, customers, payments and branch operations into one system." />
-        <meta name="theme-color" content="#05291f" />
+        <meta name="theme-color" content="#166534" />
         <link rel="icon" type="image/png" href="/salvora-mark.png" />
         {isAdmin && <meta name="robots" content="noindex, nofollow" />}
       </Head>

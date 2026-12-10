@@ -2,7 +2,7 @@ import mongoose, { Schema } from "mongoose";
 // Portfolio images can use Cloudinary URLs or bounded image data in MongoDB.
 const PortfolioItemSchema = new Schema(
   {
-    kind: { type: String, required: true, enum: ["client", "gallery", "testimonial", "video", "voice", "screen", "logo"], index: true },
+    kind: { type: String, required: true, enum: ["client", "gallery", "testimonial", "video", "voice", "screen", "logo", "website"], index: true },
     title: String,
     name: String,
     shop: String,
@@ -11,6 +11,8 @@ const PortfolioItemSchema = new Schema(
     device: { type: String, enum: ["pc", "tab", "mobile"] },
     galleryType: { type: String, enum: ["system", "shop"] },
     youtube: String,
+    videoUrl: String,
+    videoSource: { type: String, enum: ["youtube", "vimeo", "cloudinary"] },
     steps: [String],
     image: { url: String, publicId: String, data: Buffer, contentType: String },
     status: { type: String, enum: ["draft", "published"] },

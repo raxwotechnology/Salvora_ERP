@@ -18,7 +18,7 @@ export default function PortfolioPage({ section }) {
       window.scrollTo(0, 0);
       return;
     }
-    const target = document.getElementById(section === "customers" ? "features" : section);
+    const target = document.getElementById(section);
     target?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
@@ -34,7 +34,7 @@ export default function PortfolioPage({ section }) {
     event.preventDefault();
     if (pathFor(id) === router.asPath) {
       if (id === "top") window.scrollTo(0, 0);
-      else document.getElementById(id === "customers" ? "features" : id)?.scrollIntoView();
+      else document.getElementById(id)?.scrollIntoView();
       return;
     }
     router.push(pathFor(id), undefined, { scroll: false });

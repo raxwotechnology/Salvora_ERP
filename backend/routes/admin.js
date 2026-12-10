@@ -35,17 +35,17 @@ router.get("/activity-logs", async (req, res) => res.json({ activity: await list
 // The public page including draft media, for the admin "Preview" screen.
 router.get("/preview", async (req, res) => res.json(await getPublicContent({ includeDrafts: true })));
 
-router.get("/projects/mobixa", async (req, res) => res.json({ project: await getProjectForEdit() }));
+router.get("/projects/salvora", async (req, res) => res.json({ project: await getProjectForEdit() }));
 
-router.patch("/projects/mobixa", async (req, res) => {
+router.patch("/projects/salvora", async (req, res) => {
   const data = parseBody(req, projectSchema);
   await connectDb();
   const saved = await Project.findOneAndUpdate(
-    { slug: "mobixa" },
-    { $set: data, $setOnInsert: { slug: "mobixa" } },
+    { slug: "salvora" },
+    { $set: data, $setOnInsert: { slug: "salvora" } },
     { upsert: true, new: true, runValidators: true },
   ).lean();
-  await logActivity(req.admin.email, "project-updated", "project", "mobixa");
+  await logActivity(req.admin.email, "project-updated", "project", "salvora");
   res.json({ project: toProjectDTO(saved) });
 });
 

@@ -26,7 +26,7 @@ export async function listMedia() {
 }
 export async function getProjectForEdit() {
   await connectDb();
-  return toProjectDTO(await Project.findOne({ slug: "mobixa" }).lean());
+  return toProjectDTO(await Project.findOne({ slug: "salvora" }).lean());
 }
 export async function getSettingsForEdit() {
   await connectDb();

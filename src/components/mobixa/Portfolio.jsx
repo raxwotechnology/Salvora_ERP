@@ -2,12 +2,13 @@ import { LaptopFrame, PhoneFrame, TabletFrame } from '@/components/portfolio/Dev
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, animate, motion, useInView, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import {
-  NAV, STATS, ROLES, PLANS, COMPARE, WHY_US, STACK, RAXWO, HERO, BOOKING,
+  NAV, STATS, SERVICES, ROLES, PLANS, COMPARE, WHY_US, STACK, RAXWO, HERO, BOOKING,
   formatPlanPrice, normalizePublicPlans,
 } from './portfolioData';
 import { Icon } from './Icon';
 import { CustomDatePicker, CustomSelect, CustomTimePicker } from './FormControls';
 import { PortfolioProvider, cloudinaryUrl, useBrand, useKind, useSection, useShotSrcs } from './adminTools';
+import { embedUrl, parseVideoUrl } from '@/lib/media-utils';
 
 const EASE = [0.22, 1, 0.36, 1];
 const WRAP = 'mx-auto max-w-7xl px-4 lg:px-8';
@@ -95,14 +96,25 @@ function Img({ srcs, label, className = '' }) {
   return <img src={list[i]} alt={label} loading="lazy" onError={() => setI(i + 1)} className={`${className.includes('object-contain') ? '' : 'object-cover'} ${className}`} />;
 }
 
-function Video({ file, youtube, label, className = '' }) {
+function Video({ file, youtube, videoUrl, videoSource, label, className = '' }) {
   const [failed, setFailed] = useState(false);
-  if (youtube) return <iframe className={`aspect-video w-full ${className}`} src={`https://www.youtube.com/embed/${youtube}`} title={label} allowFullScreen loading="lazy" />;
+  if (youtube) {
+    return <iframe className={`aspect-video w-full ${className}`} src={embedUrl('youtube', youtube)} title={label} allowFullScreen loading="lazy" />;
+  }
+  if (videoUrl) {
+    const parsed = parseVideoUrl(videoUrl);
+    if (parsed) {
+      return <iframe className={`aspect-video w-full ${className}`} src={embedUrl(parsed.source, parsed.externalId)} title={label} allowFullScreen loading="lazy" />;
+    }
+    if (videoSource === 'cloudinary' || (videoUrl.startsWith('https://res.cloudinary.com/') && videoUrl.includes('/video/upload/'))) {
+      return <video className={`aspect-video w-full bg-slate-950 ${className}`} src={videoUrl} controls preload="metadata" playsInline onError={() => setFailed(true)} />;
+    }
+  }
   if (failed || !file) {
     return (
       <div className={`relative aspect-video w-full ${className}`}>
         <Placeholder label={label} className="h-full w-full" />
-        <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-forest-600 text-2xl text-white shadow-xl shadow-forest-600/40"><Icon name="play" className="h-6 w-6" /></span>
+        <span className="absolute left-1/2 top-1/2 flex h-16 w-16 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-forest-700 text-2xl text-white shadow-xl shadow-forest-700/30"><Icon name="play" className="h-6 w-6" /></span>
       </div>
     );
   }
@@ -209,27 +221,27 @@ function Header() {
 
   const solid = scrolled || open;
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${solid ? 'bg-white/90 shadow-sm shadow-forest-900/5 backdrop-blur-xl' : 'bg-transparent'}`}>
-      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-mint-400 to-forest-600" />
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${solid ? 'border-b border-[#E5E7EB] bg-white/95 shadow-sm backdrop-blur-xl' : 'bg-white/80 backdrop-blur-md'}`}>
+      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#22C55E] to-[#166534]" />
       <div className={`${WRAP} flex h-[68px] items-center justify-between`}>
         <a href="#top" className="inline-flex shrink-0 items-center">
-          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-10 w-[136px] rounded-lg bg-white object-contain px-2 py-1.5 sm:w-[146px]" />
+          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-10 w-[136px] rounded-lg bg-white object-contain px-2 py-1 sm:w-[146px]" />
         </a>
         <nav className="hidden items-center gap-0.5 xl:flex">
           {NAV.map(([id, label]) => (
             <a key={id} href={`#${id}`}
-              className={`relative rounded-full px-3 py-2 text-sm font-semibold transition-colors ${active === id ? (solid ? 'text-forest-700' : 'text-white') : solid ? 'text-slate-600 hover:text-forest-700' : 'text-forest-100/80 hover:text-white'}`}>
-              {active === id && <motion.span layoutId="nav-pill" className={`absolute inset-0 -z-10 rounded-full ${solid ? 'bg-forest-50' : 'bg-white/15'}`} transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              className={`relative rounded-full px-3 py-2 text-sm font-semibold transition-colors ${active === id ? 'text-[#166534]' : 'text-[#4B5563] hover:text-[#166534]'}`}>
+              {active === id && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-[#DCFCE7]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
               {label}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <a href="#contact" className={`hidden rounded-full px-5 py-2.5 text-sm font-bold transition sm:inline-block ${solid ? 'bg-forest-600 text-white hover:bg-forest-700' : 'bg-white text-forest-700 hover:bg-forest-50'}`}>
+          <a href="#contact" className="hidden rounded-full bg-[#166534] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#14532D] sm:inline-block">
             Book a demo
           </a>
           <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl xl:hidden ${solid ? 'text-slate-900' : 'text-white'}`}>
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-[#1F2937] hover:bg-[#F0FDF4] xl:hidden">
             <Icon name={open ? 'close' : 'menu'} className="h-6 w-6" />
           </button>
         </div>
@@ -237,11 +249,11 @@ function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden border-t border-forest-100 bg-white xl:hidden">
+            className="overflow-hidden border-t border-[#E5E7EB] bg-white xl:hidden">
             <div className="grid grid-cols-2 gap-2 p-4">
               {NAV.map(([id, label]) => (
                 <a key={id} href={`#${id}`} onClick={() => setOpen(false)}
-                  className={`rounded-xl px-4 py-3 text-sm font-semibold ${active === id ? 'bg-forest-600 text-white' : 'bg-forest-50 text-forest-900'}`}>{label}</a>
+                  className={`rounded-xl px-4 py-3 text-sm font-semibold ${active === id ? 'bg-[#166534] text-white' : 'bg-[#F0FDF4] text-[#1F2937]'}`}>{label}</a>
               ))}
             </div>
           </motion.nav>
@@ -275,18 +287,18 @@ function Hero() {
   const rise = (d) => ({ initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease: EASE } });
 
   return (
-    <section id="top" className="relative overflow-hidden bg-gradient-to-br from-forest-600 via-forest-800 to-forest-950 pt-[68px] text-white">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.08)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,#000_30%,transparent_80%)]" />
-      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[380px] w-[380px] animate-orb rounded-full bg-mint-400/30 blur-[100px] motion-reduce:animate-none" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[420px] w-[420px] animate-orb rounded-full bg-forest-400/30 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
+    <section id="top" className="relative overflow-hidden bg-gradient-to-b from-[#F0FDF4] via-[#F0FDF4]/50 to-white pt-[68px] text-[#1F2937]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(22,101,52,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(22,101,52,.05)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,#000_30%,transparent_80%)]" />
+      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[360px] w-[360px] animate-orb rounded-full bg-[#DCFCE7]/80 blur-[90px] motion-reduce:animate-none" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[400px] w-[400px] animate-orb rounded-full bg-[#22C55E]/15 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
 
-      <div className={`${WRAP} relative grid items-center gap-10 pb-24 pt-10 md:gap-14 lg:grid-cols-[1fr_1.35fr] lg:pb-36 lg:pt-20`}>
+      <div className={`${WRAP} relative grid items-center gap-10 pb-20 pt-10 md:gap-14 lg:grid-cols-[1fr_1.35fr] lg:pb-28 lg:pt-16`}>
         <div>
-          <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-sm font-semibold backdrop-blur">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" /></span>
+          <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-[#BBF7D0] bg-[#DCFCE7]/80 px-4 py-1.5 text-sm font-semibold text-[#166534]">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22C55E] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#22C55E]" /></span>
             A product of {BRAND.company}
           </motion.span>
-          <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl md:text-4xl xl:text-[2.75rem]">
+          <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl md:text-4xl xl:text-[2.75rem]">
             {hero.headline.split(' ').map((word, i) => (
               <Fragment key={i}>
                 {i > 0 ? ' ' : null}
@@ -296,26 +308,26 @@ function Hero() {
               </Fragment>
             ))}
           </h1>
-          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-forest-100/90 sm:text-base md:text-lg">{hero.sub}</motion.p>
+          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-[#6B7280] sm:text-base md:text-lg">{hero.sub}</motion.p>
           <motion.div {...rise(0.35)} className="mt-5 flex min-h-10 flex-wrap items-center gap-3 text-sm font-bold sm:text-base md:text-lg">
-            <span className="shrink-0 text-forest-200">{hero.builtForLabel || 'Built for'}</span>
+            <span className="shrink-0 text-[#4B5563]">{hero.builtForLabel || 'Built for'}</span>
             <span className="relative inline-block h-10 min-w-[11rem] max-w-[17rem] flex-1 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={w} initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -28, opacity: 0 }} transition={{ duration: 0.35 }}
-                  className="absolute left-0 top-0 max-w-full truncate rounded-lg bg-white px-3 py-1 text-forest-700">{rotateWords[w % rotateWords.length]}</motion.span>
+                  className="absolute left-0 top-0 max-w-full truncate rounded-lg border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-1 text-[#166534]">{rotateWords[w % rotateWords.length]}</motion.span>
               </AnimatePresence>
             </span>
           </motion.div>
-          <motion.div {...rise(0.45)} className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-white px-6 py-3.5 text-center text-sm font-bold text-forest-700 shadow-xl shadow-forest-950/30 transition hover:-translate-y-0.5 hover:shadow-2xl sm:w-auto sm:px-8 sm:py-4 sm:text-base">
+          <motion.div {...rise(0.45)} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-[#166534] px-6 py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-[#166534]/25 transition hover:-translate-y-0.5 hover:bg-[#14532D] sm:w-auto sm:px-8 sm:py-4 sm:text-base">
               {hero.primaryCtaLabel || 'Book a free demo'} <span className="inline-block transition-transform group-hover:translate-x-1"><Icon name="arrow" className="h-4 w-4" /></span>
             </a>
             {hero.secondaryCtaLabel && (
-              <a href={hero.secondaryCtaHref || '#features'} className="w-full rounded-full border-2 border-white/40 px-6 py-3.5 text-center text-sm font-bold transition hover:bg-white/10 sm:w-auto sm:px-8 sm:py-4 sm:text-base">{hero.secondaryCtaLabel}</a>
+              <a href={hero.secondaryCtaHref || '#features'} className="w-full rounded-full border-2 border-[#166534]/25 bg-white px-6 py-3.5 text-center text-sm font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4] sm:w-auto sm:px-8 sm:py-4 sm:text-base">{hero.secondaryCtaLabel}</a>
             )}
           </motion.div>
-          <motion.ul {...rise(0.55)} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-forest-100">
-            {highlights.map((t) => <li key={t}><Icon name="check" className="mr-1 h-4 w-4" />{t}</li>)}
+          <motion.ul {...rise(0.55)} className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#4B5563]">
+            {highlights.map((t) => <li key={t} className="flex items-center gap-1.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]"><Icon name="check" className="h-3.5 w-3.5" /></span>{t}</li>)}
           </motion.ul>
         </div>
 
@@ -328,10 +340,6 @@ function Hero() {
         </motion.div>
         </motion.div>
       </div>
-
-      <svg aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-14 w-full text-white">
-        <path fill="currentColor" d="M0 80V40C240 0 480 0 720 30s480 40 720 0v50z" />
-      </svg>
     </section>
   );
 }
@@ -339,19 +347,71 @@ function Hero() {
 function Clients() {
   const added = useKind('client');
   const list = added
-    .map((c) => ({ name: c.name, src: cloudinaryUrl(c.imageUrl) }))
+    .map((c) => ({ id: c.id, name: c.name, src: cloudinaryUrl(c.imageUrl) }))
     .filter((c) => Boolean(c.src));
-  if (!list.length) return null;
-  const row = [...list, ...list];
+  const row = list.length > 0 ? [...list, ...list] : [];
   return (
-    <section className="bg-white pb-16 pt-6">
-      <div className="text-center text-sm font-bold uppercase tracking-[0.16em] text-slate-400">Salon clients</div>
-      <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
-        <div className="flex w-max animate-marquee gap-6 hover:[animation-play-state:paused] motion-reduce:animate-none">
-          {row.map((c, i) => (
-            <div key={i} className="flex h-20 w-44 items-center justify-center overflow-hidden rounded-2xl border border-forest-100 bg-forest-50/50 p-3 transition hover:-translate-y-1 hover:border-forest-300 hover:bg-white">
-              <Img srcs={c.src} label={c.name} className="h-full w-full object-contain grayscale transition hover:grayscale-0" />
-            </div>
+    <section id="customers" data-section="customers" className="scroll-mt-24 border-y border-[#E5E7EB] bg-white py-14">
+      <div className={`${WRAP}`}>
+        <div className="text-center">
+          <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#166534]">Trusted Customers</span>
+          <h2 className="mt-3 text-xl font-bold tracking-tight text-[#1F2937] sm:text-2xl">Salons &amp; beauty teams using Salvora</h2>
+        </div>
+      </div>
+      {row.length > 0 ? (
+        <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
+          <div className="flex w-max animate-marquee gap-6 px-4 hover:[animation-play-state:paused] motion-reduce:animate-none">
+            {row.map((c, i) => (
+              <div key={`${c.id}-${i}`} className="flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F0FDF4]/50 p-3.5 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:bg-white">
+                <Img srcs={c.src} label={c.name} className="h-full w-full object-contain transition" />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="mt-5 text-center text-sm text-[#6B7280]">Published salon customer logos will appear here.</p>
+      )}
+    </section>
+  );
+}
+
+/* ---------- salon services ---------- */
+
+function SalonServices() {
+  const savedServices = useSection('services', SERVICES);
+  const list = (Array.isArray(savedServices) && savedServices.length > 0 ? savedServices : SERVICES).filter(
+    (s) => s.visible !== false,
+  );
+  if (!list.length) return null;
+  return (
+    <section data-section="services" className="bg-[#F0FDF4]/70 py-16 md:py-24">
+      <div className={`${WRAP}`}>
+        <SectionTitle
+          id="services"
+          kicker="Salon services"
+          title="Built for real salon services & packages"
+          sub="Configure service menus, durations, wedding packages and pricing across 138 admin screens, 20 customer screens and 21 beautician screens."
+        />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((svc, idx) => (
+            <Reveal key={svc.id || `${svc.name}-${idx}`} delay={(idx % 3) * 0.08}>
+              <Card className="flex h-full flex-col border-[#E5E7EB] p-6 transition hover:-translate-y-1 hover:border-[#22C55E] hover:shadow-lg hover:shadow-[#166534]/5">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="inline-flex rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold text-[#166534]">{svc.category}</span>
+                  {svc.duration && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B7280]">
+                      <Icon name="clock" className="h-3.5 w-3.5 text-[#166534]" /> {svc.duration}
+                    </span>
+                  )}
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-[#1F2937]">{svc.name}</h3>
+                {svc.description && <p className="mt-2 flex-1 text-sm leading-relaxed text-[#6B7280]">{svc.description}</p>}
+                <div className="mt-5 flex items-center justify-between border-t border-[#E5E7EB] pt-4 text-sm">
+                  <span className="font-bold text-[#166534]">{svc.price?.trim() ? svc.price : 'Configurable in Salvora'}</span>
+                  <a href="#contact" className="font-semibold text-[#166534] hover:underline">Book demo <Icon name="arrow" className="h-3.5 w-3.5" /></a>
+                </div>
+              </Card>
+            </Reveal>
           ))}
         </div>
       </div>
@@ -507,10 +567,10 @@ function Features({ initialRole }) {
             className="mx-auto mb-6 max-w-2xl text-center text-base font-semibold text-slate-700 md:text-xl">{role.intro}</motion.p>
         </AnimatePresence>
 
-        <div id={role.id === 'customer' ? 'customers' : undefined} className="mb-10 flex scroll-mt-24 justify-center gap-2">
+        <div className="mb-10 flex justify-center gap-2">
           {[['pc', 'PC'], ['tab', 'Tablet'], ['mobile', 'Mobile']].map(([d, l]) => (
             <button type="button" key={d} onClick={() => setDevice(d)} aria-pressed={device === d}
-              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${device === d ? 'bg-slate-900 text-white shadow-lg' : 'border border-forest-100 bg-white text-slate-600 hover:border-forest-300'}`}>
+              className={`rounded-xl px-4 py-2 text-sm font-bold transition ${device === d ? 'bg-[#166534] text-white shadow-md' : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#22C55E] hover:text-[#166534]'}`}>
               <Icon name={d} className="mr-1 h-4 w-4" />{l}
             </button>
           ))}
@@ -520,7 +580,7 @@ function Features({ initialRole }) {
           {role.modules.map((m, idx) => {
             const label = `${role.name} — ${m.title}`;
             return (
-              <motion.div data-section={role.id === 'customer' && idx === 0 ? 'customers' : undefined}
+              <motion.div
                 key={`${role.id}-${m.shot}`} initial={{ opacity: 0, x: idx % 2 ? 80 : -80, scale: 0.95 }} whileInView={{ opacity: 1, x: 0, scale: 1 }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 0.8, ease: EASE }}>
                 <Card className="grid items-center gap-6 p-4 sm:p-6 md:gap-8 md:p-10 lg:grid-cols-2">
                   <div className={idx % 2 ? 'lg:order-2' : ''}>
@@ -569,24 +629,27 @@ function Videos() {
     <section data-section="videos" className={`${WRAP} py-14 md:py-20`}>
       <SectionTitle id="videos" kicker="Feature videos" title="Watch it work, one feature at a time" />
       <div className="space-y-8">
-        {!videos.length && <p className="text-center text-slate-600">Request a demo for a walkthrough of the salon workspaces.</p>}
+        {!videos.length && <p className="text-center text-[#6B7280]">Published feature walkthrough videos will appear here.</p>}
         {videos.map((v, idx) => (
           <Reveal key={v.id ?? v.title}>
-            <Card className="grid items-center gap-8 overflow-hidden p-5 md:p-8 lg:grid-cols-[1.4fr_1fr]">
-              <div className={`overflow-hidden rounded-2xl shadow-xl shadow-forest-900/10 ${idx % 2 ? 'lg:order-2' : ''}`}>
-                <Video file={v.file} youtube={v.youtube} label={v.title} />
+            <Card className="grid items-center gap-8 overflow-hidden border-[#E5E7EB] p-5 md:p-8 lg:grid-cols-[1.4fr_1fr]">
+              <div className={`overflow-hidden rounded-2xl border border-[#E5E7EB] shadow-md ${idx % 2 ? 'lg:order-2' : ''}`}>
+                <Video file={v.file} youtube={v.youtube} videoUrl={v.videoUrl} videoSource={v.videoSource} label={v.title} />
               </div>
               <div>
-                <span className="rounded-full bg-forest-50 px-3 py-1 text-xs font-bold tracking-widest text-forest-700">VIDEO {idx + 1}</span>
-                <h3 className="mt-3 text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">{v.title}</h3>
-                <div className="mt-5 space-y-3">
-                  {v.steps.map((s, i) => (
-                    <div key={s} className="flex items-start gap-3 rounded-2xl bg-forest-50/70 p-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest-600 text-sm font-bold text-white">{i + 1}</span>
-                      <span className="pt-0.5 text-sm text-slate-700 sm:text-base">{s}</span>
-                    </div>
-                  ))}
-                </div>
+                <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold tracking-widest text-[#166534]">VIDEO {idx + 1}</span>
+                <h3 className="mt-3 text-xl font-bold tracking-tight text-[#1F2937] sm:text-2xl md:text-3xl">{v.title}</h3>
+                {v.text && <p className="mt-2 text-sm leading-relaxed text-[#6B7280] sm:text-base">{v.text}</p>}
+                {v.steps?.length > 0 && (
+                  <div className="mt-5 space-y-3">
+                    {v.steps.map((s, i) => (
+                      <div key={`${i}-${s}`} className="flex items-start gap-3 rounded-2xl bg-[#F0FDF4] p-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#166534] text-sm font-bold text-white">{i + 1}</span>
+                        <span className="pt-0.5 text-sm text-[#1F2937] sm:text-base">{s}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </Card>
           </Reveal>
@@ -743,7 +806,7 @@ function Gallery() {
   const [zoom, setZoom] = useState(null);
   const added = useKind('gallery');
   const all = added
-    .map((g) => ({ file: g.id, label: g.title, type: g.galleryType, src: cloudinaryUrl(g.imageUrl) }))
+    .map((g) => ({ file: g.id, label: g.title, type: g.galleryType, src: cloudinaryUrl(g.imageUrl, 900), fullSrc: cloudinaryUrl(g.imageUrl) }))
     .filter((g) => Boolean(g.src));
   const items = all.filter((g) => filter === 'all' || g.type === filter);
 
@@ -754,39 +817,42 @@ function Gallery() {
     return () => window.removeEventListener('keydown', onKey);
   }, [zoom]);
 
+  const filters = [
+    ['all', 'All', 'image'],
+    ['system', 'System Screenshots', 'pc'],
+    ['shop', 'In-Salon Photos', 'scissors'],
+  ];
+
   return (
     <section data-section="gallery" className={`${WRAP} py-16 md:py-24`}>
       <SectionTitle id="gallery" kicker="Gallery" title="Inside the salon system" />
-      {all.length > 0 && (
-        <div className="mb-10 flex flex-wrap justify-center gap-2">
-          {[['all', 'All', 'image'], ['system', 'System', 'pc'], ...(all.some((g) => g.type === 'shop') ? [['shop', 'In salons', 'scissors']] : [])].map(([f, l, icon]) => (
-            <button type="button" key={f} onClick={() => setFilter(f)} aria-pressed={filter === f} className={`relative rounded-full px-6 py-2.5 text-sm font-bold transition-colors ${filter === f ? 'text-white' : 'border border-forest-100 bg-white text-slate-700 hover:border-forest-300'}`}>
-              {filter === f && <motion.span layoutId="gal-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-forest-600 to-forest-700 shadow-lg shadow-forest-600/30" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-              <span className="relative"><Icon name={icon} className="mr-1 h-4 w-4" />{l}</span>
-            </button>
-          ))}
-        </div>
-      )}
-      {all.length === 0 ? (
-        <div className="space-y-6">
-          <p className="text-center text-slate-600">No gallery photos published yet.</p>
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {['Gallery photo 1', 'Gallery photo 2', 'Gallery photo 3', 'Gallery photo 4'].map((label) => (
-              <div key={label} className="overflow-hidden rounded-2xl border border-dashed border-forest-200">
-                <Placeholder label={label} className="aspect-square w-full" />
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="mb-10 flex flex-wrap justify-center gap-2">
+        {filters.map(([f, l, icon]) => (
+          <button
+            type="button"
+            key={f}
+            onClick={() => setFilter(f)}
+            aria-pressed={filter === f}
+            className={`relative rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${filter === f ? 'text-white' : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#22C55E] hover:text-[#166534]'}`}
+          >
+            {filter === f && <motion.span layoutId="gal-pill" className="absolute inset-0 rounded-full bg-[#166534] shadow-md shadow-[#166534]/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+            <span className="relative inline-flex items-center gap-1.5"><Icon name={icon} className="h-4 w-4" />{l}</span>
+          </button>
+        ))}
+      </div>
+      {items.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F0FDF4]/40 py-12 text-center text-sm text-[#6B7280]">
+          {all.length === 0 ? 'No gallery photos published yet.' : 'No published photos in this category yet.'}
+        </p>
       ) : (
-        <motion.div layout className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <motion.div layout className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           <AnimatePresence mode="popLayout">
             {items.map((g) => (
-              <motion.button layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} transition={{ duration: 0.35 }}
-                type="button" key={g.file} aria-label={g.label} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl text-left shadow-md shadow-forest-900/10">
-                <Img srcs={g.src} label={g.label} className="aspect-square w-full transition duration-500 group-hover:scale-110" />
-                <span className="absolute inset-0 bg-gradient-to-t from-forest-950/80 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
-                <span className="absolute inset-x-0 bottom-0 translate-y-2 p-3 text-sm font-bold text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">{g.label}</span>
+              <motion.button layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3 }}
+                type="button" key={g.file} aria-label={g.label} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white text-left shadow-sm transition hover:border-[#22C55E] hover:shadow-md">
+                <Img srcs={g.src} label={g.label} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" />
+                <span className="absolute inset-0 bg-gradient-to-t from-[#1F2937]/70 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
+                <span className="absolute inset-x-0 bottom-0 translate-y-2 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 sm:text-sm">{g.label}</span>
               </motion.button>
             ))}
           </AnimatePresence>
@@ -794,11 +860,14 @@ function Gallery() {
       )}
       <AnimatePresence>
         {zoom && (
-          <motion.div role="dialog" aria-label={zoom.label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoom(null)}
-            className="fixed inset-0 z-[60] flex items-center justify-center bg-forest-950/90 p-4 backdrop-blur-sm">
-            <motion.div initial={{ scale: 0.92, y: 20 }} animate={{ scale: 1, y: 0 }} className="max-h-full max-w-5xl overflow-hidden rounded-2xl bg-white">
-              <Img srcs={zoom.src} label={zoom.label} className="max-h-[80vh] w-full object-contain" />
-              <div className="p-3 text-center font-bold">{zoom.label}</div>
+          <motion.div role="dialog" aria-modal="true" aria-label={zoom.label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoom(null)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <motion.div initial={{ scale: 0.94, y: 16 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()} className="relative max-h-[90vh] max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <button type="button" onClick={() => setZoom(null)} aria-label="Close preview" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1F2937] shadow hover:bg-white">
+                <Icon name="close" className="h-5 w-5" />
+              </button>
+              <Img srcs={zoom.fullSrc || zoom.src} label={zoom.label} className="max-h-[80vh] w-full object-contain bg-[#F0FDF4]/40" />
+              {zoom.label && <div className="border-t border-[#E5E7EB] px-4 py-3 text-center text-sm font-semibold text-[#1F2937]">{zoom.label}</div>}
             </motion.div>
           </motion.div>
         )}
@@ -816,9 +885,17 @@ const STACK_ICON_MARKS = {
     color: '#61DAFB',
     path: 'M14.23 12.004a2.236 2.236 0 0 1-2.235 2.236 2.236 2.236 0 0 1-2.236-2.236 2.236 2.236 0 0 1 2.235-2.236 2.236 2.236 0 0 1 2.236 2.236zm2.648-10.69c-1.346 0-3.107.96-4.888 2.622-1.78-1.653-3.542-2.602-4.887-2.602-.41 0-.783.093-1.106.278-1.375.793-1.683 3.264-.973 6.365C1.98 8.917 0 10.42 0 12.004c0 1.59 1.99 3.097 5.043 4.03-.704 3.113-.39 5.588.988 6.38.32.187.69.275 1.102.275 1.345 0 3.107-.96 4.888-2.624 1.78 1.654 3.542 2.603 4.887 2.603.41 0 .783-.09 1.106-.275 1.374-.792 1.683-3.263.973-6.365C22.02 15.096 24 13.59 24 12.004c0-1.59-1.99-3.097-5.043-4.032.704-3.11.39-5.587-.988-6.38-.318-.184-.688-.277-1.092-.278zm-.005 1.09v.006c.225 0 .406.044.558.127.666.382.955 1.835.73 3.704-.054.46-.142.945-.25 1.44-.96-.236-2.006-.417-3.107-.534-.66-.905-1.345-1.727-2.035-2.447 1.592-1.48 3.087-2.292 4.105-2.295zm-9.77.02c1.012 0 2.514.808 4.11 2.28-.686.72-1.37 1.537-2.02 2.442-1.107.117-2.154.298-3.113.538-.112-.49-.195-.964-.254-1.42-.23-1.868.054-3.32.714-3.707.19-.09.4-.127.563-.132zm4.882 3.05c.455.468.91.992 1.36 1.564-.44-.02-.89-.034-1.345-.034-.46 0-.915.01-1.36.034.44-.572.895-1.096 1.345-1.565zM12 8.1c.74 0 1.477.034 2.202.093.406.582.802 1.203 1.183 1.86.372.64.71 1.29 1.018 1.946-.308.655-.646 1.31-1.013 1.95-.38.66-.773 1.288-1.18 1.87-.728.063-1.466.098-2.21.098-.74 0-1.477-.035-2.202-.093-.406-.582-.802-1.204-1.183-1.86-.372-.64-.71-1.29-1.018-1.946.303-.657.646-1.313 1.013-1.954.38-.66.773-1.286 1.18-1.868.728-.064 1.466-.098 2.21-.098zm-3.635.254c-.24.377-.48.763-.704 1.16-.225.39-.435.782-.635 1.174-.265-.656-.49-1.31-.676-1.947.64-.15 1.315-.283 2.015-.386zm7.26 0c.695.103 1.365.23 2.006.387-.18.632-.405 1.282-.66 1.933-.2-.39-.41-.783-.64-1.174-.225-.392-.465-.774-.705-1.146zm3.063.675c.484.15.944.317 1.375.498 1.732.74 2.852 1.708 2.852 2.476-.005.768-1.125 1.74-2.857 2.475-.42.18-.88.342-1.355.493-.28-.958-.646-1.956-1.1-2.98.45-1.017.81-2.01 1.085-2.964zm-13.395.004c.278.96.645 1.957 1.1 2.98-.45 1.017-.812 2.01-1.086 2.964-.484-.15-.944-.318-1.37-.5-1.732-.737-2.852-1.706-2.852-2.474 0-.768 1.12-1.742 2.852-2.476.42-.18.88-.342 1.356-.494zm11.678 4.28c.265.657.49 1.312.676 1.948-.64.157-1.316.29-2.016.39.24-.375.48-.762.705-1.158.225-.39.435-.788.636-1.18zm-9.945.02c.2.392.41.783.64 1.175.23.39.465.772.705 1.143-.695-.102-1.365-.23-2.006-.386.18-.63.406-1.282.66-1.933zM17.92 16.32c.112.493.2.968.254 1.423.23 1.868-.054 3.32-.714 3.708-.147.09-.338.128-.563.128-1.012 0-2.514-.807-4.11-2.28.686-.72 1.37-1.536 2.02-2.44 1.107-.118 2.154-.3 3.113-.54zm-11.83.01c.96.234 2.006.415 3.107.532.66.905 1.345 1.727 2.035 2.446-1.595 1.483-3.092 2.295-4.11 2.295-.22-.005-.406-.05-.553-.132-.666-.38-.955-1.834-.73-3.703.054-.46.142-.944.25-1.438zm4.56.64c.44.02.89.034 1.345.034.46 0 .915-.01 1.36-.034-.44.572-.895 1.095-1.345 1.565-.455-.47-.91-.993-1.36-1.565z',
   },
+  'Next.js': {
+    color: '#000000',
+    path: 'M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z',
+  },
   'Next.js 15': {
     color: '#000000',
     path: 'M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z',
+  },
+  PHP: {
+    color: '#777BB4',
+    path: 'M12 5.5C5.373 5.5 0 8.41 0 12s5.373 6.5 12 6.5 12-2.91 12-6.5S18.627 5.5 12 5.5zm-4.96 8.32H5.66l.98-5.04h2.2c1.14 0 1.82.58 1.63 1.62-.19 1.06-.99 1.72-2.19 1.72h-.95l-.29 1.7zm5.47 0h-1.36l.53-2.75h-1.4l-.53 2.75H8.4l.98-5.04h1.35l-.36 1.85h1.4l.36-1.85h1.36l-.98 5.04zm4.82-1.7h-.95l-.29 1.7h-1.38l.98-5.04h2.2c1.14 0 1.82.58 1.63 1.62-.19 1.06-.99 1.72-2.19 1.72zM8.57 9.86H7.8l-.21 1.15h.77c.49 0 .82-.21.91-.62.08-.36-.15-.53-.7-.53zm8.61 0h-.77l-.21 1.15h.77c.49 0 .82-.21.91-.62.08-.36-.15-.53-.7-.53z',
   },
   'Tailwind CSS': {
     color: '#06B6D4',
@@ -892,7 +969,24 @@ function StackIcon({ name }) {
       </svg>
     );
   }
-  return <Icon name="sparkle" className="h-8 w-8 text-forest-600" />;
+  if (name === 'Hosting') {
+    return (
+      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="2" y="3" width="20" height="7" rx="2" />
+        <rect x="2" y="14" width="20" height="7" rx="2" />
+        <path d="M6 6.5h.01M6 17.5h.01" />
+      </svg>
+    );
+  }
+  if (name === 'Deployment') {
+    return (
+      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 19V5M5 12l7-7 7 7" />
+        <path d="M5 19h14" />
+      </svg>
+    );
+  }
+  return <Icon name="sparkle" className="h-8 w-8 text-[#166534]" />;
 }
 
 function WhatsAppMark({ className }) {
@@ -902,21 +996,26 @@ function WhatsAppMark({ className }) {
 function Stack() {
   const stack = useSection('stack', STACK);
   return (
-    <section data-section="stack" className="relative overflow-hidden bg-gradient-to-b from-white to-forest-50 py-16 md:py-24">
-      <Blob className="-right-24 top-0 h-80 w-80 bg-mint-200/40" />
+    <section data-section="stack" className="relative overflow-hidden bg-gradient-to-b from-white to-[#F0FDF4] py-16 md:py-24">
+      <Blob className="-right-24 top-0 h-80 w-80 bg-[#DCFCE7]/70" />
       <div className={`${WRAP} relative`}>
-        <SectionTitle id="stack" kicker="Tech stack" title="How this portfolio is built" />
+        <SectionTitle
+          id="stack"
+          kicker="Tech stack"
+          title="Product & portfolio technology"
+          sub="Salvora's salon management backend runs on PHP, while this portfolio and admin portal are built with Next.js, React, Node.js, MongoDB, Cloudinary and Tailwind CSS."
+        />
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           {stack.map((s, i) => (
             <Reveal key={s.group} delay={i * 0.08}>
               <Tilt className="h-full">
-              <Card className="h-full p-6">
-                <h3 className="mb-4 text-base font-bold text-forest-800 md:text-lg">{s.group}</h3>
+              <Card className="h-full border-[#E5E7EB] p-6">
+                <h3 className="mb-4 text-base font-bold text-[#166534] md:text-lg">{s.group}</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {s.items.map(([, n]) => (
-                    <motion.div whileHover={{ y: -4, scale: 1.04 }} key={n} className="flex cursor-default flex-col items-center gap-1 rounded-2xl bg-forest-50 p-4 text-center">
+                    <motion.div whileHover={{ y: -4, scale: 1.04 }} key={n} className="flex cursor-default flex-col items-center gap-1.5 rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] p-4 text-center">
                       <StackIcon name={n} />
-                      <span className="text-xs font-bold text-slate-700">{n}</span>
+                      <span className="text-xs font-bold text-[#1F2937]">{n}</span>
                     </motion.div>
                   ))}
                 </div>
@@ -935,42 +1034,98 @@ function Stack() {
 function About() {
   const BRAND = useBrand();
   const about = useSection('about', RAXWO);
-  const websites = about.websites.map((w, i) => ({ images: RAXWO.websites[i]?.images ?? [], ...w }));
+  const websiteShots = useKind('website');
+  const [zoomShot, setZoomShot] = useState(null);
+  const rawWebsites = Array.isArray(about.websites) && about.websites.length > 0 ? about.websites : RAXWO.websites;
+  const websites = rawWebsites.filter((w) => w.visible !== false);
+
+  useEffect(() => {
+    if (!zoomShot) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setZoomShot(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [zoomShot]);
+
   return (
     <section data-section="about" className={`${WRAP} py-16 md:py-24`}>
       <SectionTitle id="about" kicker="About us" title={`About ${BRAND.company}`} sub={about.about} />
-      <div className="mb-16 grid gap-5 md:grid-cols-3">
+      <div className="mb-14 grid gap-5 md:grid-cols-3">
         {about.values.map(([e, t, d], i) => (
           <Reveal key={t} delay={i * 0.1}>
-            <div className="h-full rounded-3xl bg-gradient-to-br from-forest-600 to-forest-800 p-7 text-white shadow-xl shadow-forest-600/20 transition hover:-translate-y-1.5">
-              <div className="text-4xl"><Icon name={e} className="h-7 w-7" /></div>
-              <h3 className="mt-3 text-xl font-bold md:text-2xl">{t}</h3>
-              <p className="mt-1.5 text-sm text-forest-100 md:text-base">{d}</p>
+            <div className="h-full rounded-3xl border border-[#E5E7EB] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:shadow-md">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]"><Icon name={e} className="h-6 w-6" /></div>
+              <h3 className="mt-4 text-xl font-bold text-[#1F2937] md:text-2xl">{t}</h3>
+              <p className="mt-1.5 text-sm text-[#6B7280] md:text-base">{d}</p>
             </div>
           </Reveal>
         ))}
       </div>
       <div className="grid gap-8 lg:grid-cols-2">
-        {websites.map((w, i) => (
-          <Reveal key={w.name} delay={i * 0.1}>
-            <Card className="p-6">
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="text-lg font-bold"><Icon name="external" className="mr-1 h-4 w-4" />{w.name}</h3>
-                {w.url && <a href={w.url} target="_blank" rel="noreferrer" className="rounded-full bg-forest-600 px-4 py-1.5 text-sm font-bold text-white hover:bg-forest-700">Visit <Icon name="external" className="h-4 w-4" /></a>}
-              </div>
-              <div className="overflow-hidden rounded-xl border border-forest-100">
-                <div className="flex gap-1.5 bg-forest-50 px-3 py-2"><span className="h-2.5 w-2.5 rounded-full bg-red-300" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-300" /></div>
-                <Img srcs={[]} label={`${w.name} — home`} className="aspect-[16/9] w-full" />
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                {w.images.slice(1).map((img) => (
-                  <Img key={img} srcs={[]} label={w.name} className="aspect-[16/10] w-full rounded-xl border border-forest-100" />
-                ))}
-              </div>
-            </Card>
-          </Reveal>
-        ))}
+        {websites.map((w, i) => {
+          const siteKey = w.id || w.name;
+          const shots = websiteShots
+            .filter((s) => s.shop === siteKey || s.shop === w.name)
+            .map((s) => ({ id: s.id, label: s.title || w.name, src: cloudinaryUrl(s.imageUrl, 900), fullSrc: cloudinaryUrl(s.imageUrl) }))
+            .filter((s) => Boolean(s.src));
+          const heroShot = shots[0] ?? null;
+          const extraShots = shots.slice(1);
+          return (
+            <Reveal key={siteKey || i} delay={i * 0.1}>
+              <Card className="h-full border-[#E5E7EB] p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 text-lg font-bold text-[#1F2937]">
+                    <Icon name="globe" className="h-5 w-5 text-[#166534]" />
+                    <span>{w.name}</span>
+                  </h3>
+                  {w.url && (
+                    <a href={w.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#166534] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-[#14532D]">
+                      Visit <Icon name="external" className="h-4 w-4" />
+                    </a>
+                  )}
+                </div>
+                <div className="overflow-hidden rounded-xl border border-[#E5E7EB]">
+                  <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-[#F0FDF4] px-3 py-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
+                    {w.url && <span className="ml-2 truncate text-xs text-[#6B7280]">{w.url}</span>}
+                  </div>
+                  {heroShot ? (
+                    <button type="button" onClick={() => setZoomShot(heroShot)} className="block w-full overflow-hidden text-left">
+                      <Img srcs={heroShot.src} label={heroShot.label} className="aspect-[16/9] w-full object-cover transition duration-300 hover:scale-[1.02]" />
+                    </button>
+                  ) : (
+                    <Placeholder label={`${w.name} — screenshot`} className="aspect-[16/9] w-full" />
+                  )}
+                </div>
+                {extraShots.length > 0 && (
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {extraShots.map((shot) => (
+                      <button type="button" key={shot.id} onClick={() => setZoomShot(shot)} className="overflow-hidden rounded-xl border border-[#E5E7EB] transition hover:border-[#22C55E]">
+                        <Img srcs={shot.src} label={shot.label} className="aspect-[16/10] w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Card>
+            </Reveal>
+          );
+        })}
       </div>
+      <AnimatePresence>
+        {zoomShot && (
+          <motion.div role="dialog" aria-modal="true" aria-label={zoomShot.label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoomShot(null)}
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+            <motion.div initial={{ scale: 0.94, y: 16 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()} className="relative max-h-[90vh] max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+              <button type="button" onClick={() => setZoomShot(null)} aria-label="Close preview" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1F2937] shadow hover:bg-white">
+                <Icon name="close" className="h-5 w-5" />
+              </button>
+              <Img srcs={zoomShot.fullSrc || zoomShot.src} label={zoomShot.label} className="max-h-[80vh] w-full object-contain bg-[#F0FDF4]/40" />
+              <div className="border-t border-[#E5E7EB] px-4 py-3 text-center text-sm font-semibold text-[#1F2937]">{zoomShot.label}</div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }
@@ -979,9 +1134,12 @@ function About() {
 
 function Contact() {
   const BRAND = useBrand();
+  const about = useSection('about', RAXWO);
   const plans = normalizePublicPlans(useSection('plans', PLANS));
   const booking = { ...BOOKING, ...useSection('booking', BOOKING) };
   const services = booking.services?.length ? booking.services : BOOKING.services;
+  const companyWebsites = (Array.isArray(about.websites) ? about.websites : RAXWO.websites).filter((w) => w.visible !== false && w.url);
+  const telHref = BRAND.phone ? `tel:${BRAND.phone.replace(/[^\d+]/g, '')}` : '';
   const [sent, setSent] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -1047,21 +1205,44 @@ function Contact() {
   };
 
   return (
-    <section data-section="contact" className="bg-gradient-to-b from-forest-50 to-white py-16 md:py-24">
+    <section data-section="contact" className="bg-gradient-to-b from-[#F0FDF4] to-white py-16 md:py-24">
       <div className={`${WRAP} grid gap-8 lg:grid-cols-[1fr_1.3fr]`}>
         <Reveal>
-          <div id="contact" className="relative h-full scroll-mt-24 overflow-hidden rounded-3xl bg-gradient-to-br from-forest-600 via-forest-700 to-forest-900 p-6 text-white shadow-2xl shadow-forest-700/30 sm:p-8 md:p-10">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-mint-300/30 blur-3xl" />
-            <span className="relative inline-block rounded-full bg-white/15 px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em]">Contact us</span>
-            <h2 className="relative mt-4 text-xl font-bold leading-tight tracking-tight sm:text-2xl md:text-3xl">Book your free demo</h2>
-            <p className="relative mt-3 text-sm text-forest-100 md:text-base">Tell us about your salon and the workflows you’d like to see in a demo.</p>
-            <div className="relative mt-8 space-y-3">
-              {[['WhatsApp', hasWhatsApp ? BRAND.phone || BRAND.whatsapp : '', `https://wa.me/${BRAND.whatsapp}`], ['Email', BRAND.email, `mailto:${BRAND.email}`], ['Location', BRAND.address, null]].filter(([, value]) => value).map(([k, v, href]) => (
-                <div key={k} className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur transition hover:bg-white/20">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white text-xl">
-                    {k === 'WhatsApp' ? <WhatsAppMark className="h-6 w-6 text-[#25D366]" /> : <Icon name={k === 'Email' ? 'mail' : 'location'} className="h-6 w-6 text-forest-700" />}
+          <div id="contact" className="relative h-full scroll-mt-24 overflow-hidden rounded-3xl border border-[#BBF7D0] bg-[#F0FDF4] p-6 text-[#1F2937] shadow-sm sm:p-8 md:p-10">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#DCFCE7] blur-3xl" />
+            <span className="relative inline-block rounded-full bg-[#DCFCE7] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#166534]">Contact us</span>
+            <h2 className="relative mt-4 text-xl font-bold leading-tight tracking-tight text-[#1F2937] sm:text-2xl md:text-3xl">Book your free demo</h2>
+            <p className="relative mt-3 text-sm text-[#6B7280] md:text-base">Tell us about your salon and the workflows you’d like to see in a demo.</p>
+            <div className="relative mt-7 space-y-3">
+              {[
+                ['Telephone', BRAND.phone, telHref, 'phone'],
+                ['WhatsApp', hasWhatsApp ? BRAND.whatsapp : '', hasWhatsApp ? `https://wa.me/${BRAND.whatsapp}` : '', 'whatsapp'],
+                ['Email', BRAND.email, BRAND.email ? `mailto:${BRAND.email}` : '', 'mail'],
+                ['Location', BRAND.address, '', 'location'],
+              ].filter(([, value]) => value).map(([k, v, href, icon]) => (
+                <div key={k} className="flex items-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm transition hover:border-[#22C55E]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+                    {icon === 'whatsapp' ? <WhatsAppMark className="h-5 w-5 text-[#25D366]" /> : <Icon name={icon} className="h-5 w-5" />}
                   </span>
-                  <div className="min-w-0"><div className="text-xs text-forest-200">{k}</div>{href ? <a href={href} className="block break-words font-bold hover:underline">{v}</a> : <div className="break-words font-bold">{v}</div>}</div>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[#6B7280]">{k}</div>
+                    {href ? (
+                      <a href={href} target={icon === 'whatsapp' ? '_blank' : undefined} rel={icon === 'whatsapp' ? 'noopener noreferrer' : undefined} className="block break-words font-bold text-[#1F2937] hover:text-[#166534] hover:underline">{v}</a>
+                    ) : (
+                      <div className="break-words font-bold text-[#1F2937]">{v}</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+              {companyWebsites.map((w) => (
+                <div key={w.id || w.name} className="flex items-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm transition hover:border-[#22C55E]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+                    <Icon name="globe" className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[#6B7280]">{w.name}</div>
+                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="block break-words font-bold text-[#166534] hover:underline">{w.url}</a>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1124,37 +1305,47 @@ function Contact() {
 
 function Footer() {
   const BRAND = useBrand();
+  const about = useSection('about', RAXWO);
   const roles = useSection('roles', ROLES);
+  const companyWebsites = (Array.isArray(about.websites) ? about.websites : RAXWO.websites).filter((w) => w.visible !== false && w.url);
   return (
-    <footer className="bg-forest-950 text-forest-200/80">
+    <footer className="border-t border-[#DCFCE7] bg-[#F0FDF4] text-[#4B5563]">
       <div className={`${WRAP} grid gap-10 py-16 md:grid-cols-4`}>
         <div>
-          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-12 w-44 max-w-full rounded-lg bg-white object-contain px-2 py-1.5" />
-          <p className="mt-4 text-sm">{BRAND.tagline}</p>
-          <p className="mt-2 text-sm">A product of {BRAND.company}</p>
+          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-12 w-44 max-w-full rounded-lg border border-[#E5E7EB] bg-white object-contain px-2 py-1.5" />
+          <p className="mt-4 text-sm text-[#4B5563]">{BRAND.tagline}</p>
+          <p className="mt-2 text-sm font-medium text-[#166534]">A product of {BRAND.company}</p>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-white">Explore</h4>
-          <ul className="grid grid-cols-2 gap-2 text-sm">{NAV.map(([id, l]) => <li key={id}><a href={`#${id}`} className="transition hover:text-white">{l}</a></li>)}</ul>
+          <h4 className="mb-4 font-bold text-[#1F2937]">Explore</h4>
+          <ul className="grid grid-cols-2 gap-2 text-sm">{NAV.map(([id, l]) => <li key={id}><a href={`#${id}`} className="transition hover:text-[#166534]">{l}</a></li>)}</ul>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-white">For roles</h4>
-          <ul className="space-y-2 text-sm">{roles.map((r) => <li key={r.id}><Icon name={r.emoji} className="mr-1 h-4 w-4" /> {r.name}</li>)}</ul>
+          <h4 className="mb-4 font-bold text-[#1F2937]">For roles</h4>
+          <ul className="space-y-2 text-sm">{roles.map((r) => <li key={r.id} className="flex items-center gap-2"><Icon name={r.emoji} className="h-4 w-4 text-[#166534]" /> {r.name}</li>)}</ul>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-white">Contact</h4>
+          <h4 className="mb-4 font-bold text-[#1F2937]">Contact</h4>
           <ul className="space-y-2 text-sm">
-            {BRAND.whatsapp && <li className="flex items-center gap-2"><WhatsAppMark className="h-4 w-4 text-[#25D366]" /><a href={`https://wa.me/${BRAND.whatsapp}`} className="hover:text-white">{BRAND.phone || BRAND.whatsapp}</a></li>}
-            {BRAND.email && <li><Icon name="mail" className="mr-1 h-4 w-4" /> <a href={`mailto:${BRAND.email}`} className="hover:text-white">{BRAND.email}</a></li>}
-            {BRAND.address && <li><Icon name="location" className="mr-1 h-4 w-4" />{BRAND.address}</li>}
+            {BRAND.phone && <li className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 text-[#166534]" /><a href={`tel:${BRAND.phone.replace(/[^\d+]/g, '')}`} className="hover:text-[#166534]">{BRAND.phone}</a></li>}
+            {BRAND.whatsapp && <li className="flex items-center gap-2"><WhatsAppMark className="h-4 w-4 text-[#25D366]" /><a href={`https://wa.me/${BRAND.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-[#166534]">{BRAND.whatsapp}</a></li>}
+            {BRAND.email && <li className="flex items-center gap-2"><Icon name="mail" className="h-4 w-4 text-[#166534]" /><a href={`mailto:${BRAND.email}`} className="hover:text-[#166534]">{BRAND.email}</a></li>}
+            {BRAND.address && <li className="flex items-center gap-2"><Icon name="location" className="h-4 w-4 text-[#166534]" /><span>{BRAND.address}</span></li>}
+            {companyWebsites.map((w) => (
+              <li key={w.id || w.name} className="flex items-center gap-2">
+                <Icon name="globe" className="h-4 w-4 text-[#166534]" />
+                <a href={w.url} target="_blank" rel="noopener noreferrer" className="hover:text-[#166534]">{w.name}</a>
+              </li>
+            ))}
           </ul>
           <img src="/raxwo-logo.png" alt="Raxwo logo" className="mt-4 h-auto w-32 max-w-full object-contain" loading="lazy" />
         </div>
       </div>
-      <div className="flex items-center justify-center gap-3 border-t border-white/10 py-5 text-xs">
+      <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#DCFCE7] py-5 text-xs text-[#6B7280]">
         <span>© {new Date().getFullYear()} {BRAND.company}. All rights reserved.</span>
-        <a href="/admin/login" aria-label="Login" title="Login" className="text-forest-400/60 transition hover:text-white">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+        <a href="/admin/login" aria-label="Admin login" className="inline-flex items-center gap-1.5 font-semibold text-[#166534] transition hover:underline">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+          Admin
         </a>
       </div>
     </footer>
@@ -1195,8 +1386,9 @@ export default function Portfolio({ section }) {
         <Hero />
         <Clients />
         <Overview />
+        <SalonServices />
         <Band />
-        <Features initialRole={section === 'customers' ? 'customer' : undefined} />
+        <Features />
         <Videos />
         <Pricing />
         <Feedback />

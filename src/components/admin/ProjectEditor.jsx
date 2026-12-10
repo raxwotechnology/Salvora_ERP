@@ -56,7 +56,7 @@ export function ProjectEditor({ initial }) {
         responsibilities: resp.map((r) => r.text.trim()).filter(Boolean),
         outcomes: strip(outcomes),
       };
-      await api("/api/admin/projects/mobixa", { method: "PATCH", body });
+      await api("/api/admin/projects/salvora", { method: "PATCH", body });
       dirty.current = false;
       toast("success", "Project content saved and published");
     } catch (e2) {

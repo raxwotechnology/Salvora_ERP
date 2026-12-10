@@ -21,6 +21,8 @@ const paths = {
   star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z',
   sparkle: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z',
   image: 'M3 3h18v18H3z M3 17l5-5 4 4 3-3 6 6 M16 8h.01',
+  phone: 'M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z',
+  globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z',
 };
 
 export const ICON_OPTIONS = [
@@ -43,6 +45,8 @@ export const ICON_OPTIONS = [
   ['play', 'Play / Video'],
   ['arrow', 'Arrow'],
   ['external', 'External link'],
+  ['phone', 'Phone / Telephone'],
+  ['globe', 'Website / Global'],
 ];
 
 export function Icon({ name, className = 'h-5 w-5' }) {

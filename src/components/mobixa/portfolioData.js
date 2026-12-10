@@ -49,9 +49,65 @@ export const BOOKING = {
 };
 
 export const NAV = [
-  ['overview', 'Overview'], ['features', 'Features'], ['customers', 'Customers'],
-  ['videos', 'Videos'], ['pricing', 'Pricing'], ['feedback', 'Feedback'],
-  ['gallery', 'Gallery'], ['stack', 'Stack'], ['about', 'About'], ['contact', 'Contact'],
+  ['overview', 'Overview'], ['services', 'Services'], ['features', 'Features'], ['customers', 'Customers'],
+  ['videos', 'Videos'], ['pricing', 'Pricing'], ['gallery', 'Gallery'], ['stack', 'Stack'], ['about', 'About'], ['contact', 'Contact'],
+];
+
+export const SERVICES = [
+  {
+    id: 'hair-styling',
+    name: 'Hair Styling',
+    category: 'Hair & Styling',
+    duration: '45 min',
+    price: '',
+    description: 'Cuts, blow-dries, styling, and colour appointments managed with beautician assignment and chair scheduling.',
+    visible: true,
+  },
+  {
+    id: 'facial-treatment',
+    name: 'Facial Treatment',
+    category: 'Skin Care',
+    duration: '60 min',
+    price: '',
+    description: 'Rejuvenating facial and skin care sessions tracked with customer visit history and treatment notes.',
+    visible: true,
+  },
+  {
+    id: 'hair-treatments',
+    name: 'Hair Treatments',
+    category: 'Hair Care',
+    duration: '75 min',
+    price: '',
+    description: 'Keratin, conditioning, scalp care, and restorative salon treatments with follow-up reminders.',
+    visible: true,
+  },
+  {
+    id: 'bridal-services',
+    name: 'Bridal Services',
+    category: 'Bridal & Events',
+    duration: '120 min',
+    price: '',
+    description: 'Bridal consultations, trial bookings, dedicated beautician scheduling, and dressing timelines.',
+    visible: true,
+  },
+  {
+    id: 'wedding-packages',
+    name: 'Wedding Packages',
+    category: 'Packages',
+    duration: 'Custom',
+    price: '',
+    description: 'Bundled bridal and family wedding packages configured with multi-session schedules and package billing.',
+    visible: true,
+  },
+  {
+    id: 'beauty-services',
+    name: 'Beauty Services',
+    category: 'Beauty & Grooming',
+    duration: '45 min',
+    price: '',
+    description: 'Manicures, pedicures, makeup, waxing, and everyday beauty treatments with online customer booking.',
+    visible: true,
+  },
 ];
 
 export const STATS = [
@@ -226,6 +282,7 @@ export function normalizePlan(plan = {}, index = 0) {
     for: description,
     features,
     popular: Boolean(plan.popular),
+    visible: plan.visible !== false,
   };
 }
 
@@ -248,7 +305,7 @@ export function normalizePublicPlans(saved) {
 }
 
 export function formatPlanPrice(plan) {
-  if (plan?.price == null || !Number.isFinite(Number(plan.price))) return 'Contact for pricing';
+  if (plan?.price == null || !Number.isFinite(Number(plan.price))) return 'Contact for Pricing';
   const amount = Number(plan.price).toLocaleString();
   const currency = (plan.currency || '').trim();
   if (!currency) return amount;
@@ -273,10 +330,10 @@ export const WHY_US = [
 export const GALLERY = [];
 
 export const STACK = [
-  { group: 'Frontend', items: [['', 'React'], ['', 'Next.js'], ['', 'Tailwind CSS'], ['', 'Framer Motion']] },
-  { group: 'Backend', items: [['', 'Node.js'], ['', 'Express'], ['', 'MongoDB'], ['', 'JWT Auth']] },
-  { group: 'Media', items: [['', 'Cloudinary']] },
-  { group: 'Deployment', items: [['', 'Vercel']] },
+  { group: 'Salon Product Backend', items: [['', 'PHP']] },
+  { group: 'Portfolio Frontend', items: [['', 'React'], ['', 'Next.js'], ['', 'Tailwind CSS']] },
+  { group: 'Portfolio Backend & Media', items: [['', 'Node.js'], ['', 'MongoDB'], ['', 'Cloudinary']] },
+  { group: 'Hosting & Deployment', items: [['', 'Hosting'], ['', 'Deployment'], ['', 'Netlify'], ['', 'Vercel']] },
 ];
 
 export const RAXWO = {
@@ -286,5 +343,8 @@ export const RAXWO = {
     ['users', 'Customer experience', 'Make it easy to discover services and book at the right branch.'],
     ['dashboard', 'Business oversight', 'Give operators a wider view of their branches and daily activity.'],
   ],
-  websites: [],
+  websites: [
+    { id: 'raxwo-lk', name: 'Sri Lankan Company Website – Raxwo .lk', url: '', visible: true },
+    { id: 'raxwo-net', name: 'Global Company Website – Raxwo .net', url: '', visible: true },
+  ],
 };

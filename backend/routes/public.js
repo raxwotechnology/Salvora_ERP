@@ -16,7 +16,7 @@ router.get("/media", async (req, res) => res.json({ media: (await getPublicConte
 router.get("/categories", async (req, res) =>
   res.json({ categories: (await getPublicContent()).categories }),
 );
-router.get("/projects/mobixa", async (req, res) => {
+router.get("/projects/salvora", async (req, res) => {
   const { project, settings } = await getPublicContent();
   res.json({ project, settings });
 });
