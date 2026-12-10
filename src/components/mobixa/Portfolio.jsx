@@ -221,27 +221,27 @@ function Header() {
 
   const solid = scrolled || open;
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${solid ? 'border-b border-[#E5E7EB] bg-white/95 shadow-sm backdrop-blur-xl' : 'bg-white/80 backdrop-blur-md'}`}>
-      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#22C55E] to-[#166534]" />
+    <header className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${solid ? 'border-b border-[#E5E7EB] bg-white/95 shadow-sm backdrop-blur-xl' : 'bg-transparent'}`}>
+      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#4ADE80] to-[#166534]" />
       <div className={`${WRAP} flex h-[68px] items-center justify-between`}>
         <a href="#top" className="inline-flex shrink-0 items-center">
-          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-10 w-[136px] rounded-lg bg-white object-contain px-2 py-1 sm:w-[146px]" />
+          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-10 w-[136px] rounded-lg bg-white object-contain px-2 py-1.5 sm:w-[146px]" />
         </a>
         <nav className="hidden items-center gap-0.5 xl:flex">
           {NAV.map(([id, label]) => (
             <a key={id} href={`#${id}`}
-              className={`relative rounded-full px-3 py-2 text-sm font-semibold transition-colors ${active === id ? 'text-[#166534]' : 'text-[#4B5563] hover:text-[#166534]'}`}>
-              {active === id && <motion.span layoutId="nav-pill" className="absolute inset-0 -z-10 rounded-full bg-[#DCFCE7]" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+              className={`relative rounded-full px-3 py-2 text-sm font-semibold transition-colors ${active === id ? (solid ? 'text-[#166534]' : 'text-white') : solid ? 'text-[#4B5563] hover:text-[#166534]' : 'text-white/85 hover:text-white'}`}>
+              {active === id && <motion.span layoutId="nav-pill" className={`absolute inset-0 -z-10 rounded-full ${solid ? 'bg-[#DCFCE7]' : 'bg-white/20'}`} transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
               {label}
             </a>
           ))}
         </nav>
         <div className="flex items-center gap-2">
-          <a href="#contact" className="hidden rounded-full bg-[#166534] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#14532D] sm:inline-block">
+          <a href="#contact" className={`hidden rounded-full px-5 py-2.5 text-sm font-bold transition sm:inline-block ${solid ? 'bg-[#166534] text-white hover:bg-[#14532D]' : 'bg-white text-[#166534] hover:bg-[#F0FDF4]'}`}>
             Book a demo
           </a>
           <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-2xl text-[#1F2937] hover:bg-[#F0FDF4] xl:hidden">
+            className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl xl:hidden ${solid ? 'text-[#1F2937]' : 'text-white'}`}>
             <Icon name={open ? 'close' : 'menu'} className="h-6 w-6" />
           </button>
         </div>
@@ -287,18 +287,18 @@ function Hero() {
   const rise = (d) => ({ initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease: EASE } });
 
   return (
-    <section id="top" className="relative overflow-hidden bg-gradient-to-b from-[#F0FDF4] via-[#F0FDF4]/50 to-white pt-[68px] text-[#1F2937]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60 [background-image:linear-gradient(rgba(22,101,52,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(22,101,52,.05)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,#000_30%,transparent_80%)]" />
-      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[360px] w-[360px] animate-orb rounded-full bg-[#DCFCE7]/80 blur-[90px] motion-reduce:animate-none" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[400px] w-[400px] animate-orb rounded-full bg-[#22C55E]/15 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
+    <section id="top" className="relative overflow-hidden bg-gradient-to-br from-[#22C55E] via-[#16A34A] to-[#166534] pt-[68px] text-white">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.1)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,#000_30%,transparent_80%)]" />
+      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[380px] w-[380px] animate-orb rounded-full bg-[#86EFAC]/35 blur-[100px] motion-reduce:animate-none" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[420px] w-[420px] animate-orb rounded-full bg-[#DCFCE7]/25 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
 
-      <div className={`${WRAP} relative grid items-center gap-10 pb-20 pt-10 md:gap-14 lg:grid-cols-[1fr_1.35fr] lg:pb-28 lg:pt-16`}>
+      <div className={`${WRAP} relative grid items-center gap-10 pb-24 pt-10 md:gap-14 lg:grid-cols-[1fr_1.35fr] lg:pb-36 lg:pt-20`}>
         <div>
-          <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-[#BBF7D0] bg-[#DCFCE7]/80 px-4 py-1.5 text-sm font-semibold text-[#166534]">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#22C55E] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#22C55E]" /></span>
+          <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DCFCE7] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#DCFCE7]" /></span>
             A product of {BRAND.company}
           </motion.span>
-          <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-tight text-[#1F2937] sm:text-3xl md:text-4xl xl:text-[2.75rem]">
+          <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl md:text-4xl xl:text-[2.75rem]">
             {hero.headline.split(' ').map((word, i) => (
               <Fragment key={i}>
                 {i > 0 ? ' ' : null}
@@ -308,26 +308,26 @@ function Hero() {
               </Fragment>
             ))}
           </h1>
-          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-[#6B7280] sm:text-base md:text-lg">{hero.sub}</motion.p>
+          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-[#F0FDF4]/95 sm:text-base md:text-lg">{hero.sub}</motion.p>
           <motion.div {...rise(0.35)} className="mt-5 flex min-h-10 flex-wrap items-center gap-3 text-sm font-bold sm:text-base md:text-lg">
-            <span className="shrink-0 text-[#4B5563]">{hero.builtForLabel || 'Built for'}</span>
+            <span className="shrink-0 text-[#DCFCE7]">{hero.builtForLabel || 'Built for'}</span>
             <span className="relative inline-block h-10 min-w-[11rem] max-w-[17rem] flex-1 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={w} initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -28, opacity: 0 }} transition={{ duration: 0.35 }}
-                  className="absolute left-0 top-0 max-w-full truncate rounded-lg border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-1 text-[#166534]">{rotateWords[w % rotateWords.length]}</motion.span>
+                  className="absolute left-0 top-0 max-w-full truncate rounded-lg bg-white px-3 py-1 text-[#166534]">{rotateWords[w % rotateWords.length]}</motion.span>
               </AnimatePresence>
             </span>
           </motion.div>
-          <motion.div {...rise(0.45)} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-[#166534] px-6 py-3.5 text-center text-sm font-bold text-white shadow-lg shadow-[#166534]/25 transition hover:-translate-y-0.5 hover:bg-[#14532D] sm:w-auto sm:px-8 sm:py-4 sm:text-base">
+          <motion.div {...rise(0.45)} className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-white px-6 py-3.5 text-center text-sm font-bold text-[#166534] shadow-xl shadow-[#166534]/25 transition hover:-translate-y-0.5 hover:shadow-2xl sm:w-auto sm:px-8 sm:py-4 sm:text-base">
               {hero.primaryCtaLabel || 'Book a free demo'} <span className="inline-block transition-transform group-hover:translate-x-1"><Icon name="arrow" className="h-4 w-4" /></span>
             </a>
             {hero.secondaryCtaLabel && (
-              <a href={hero.secondaryCtaHref || '#features'} className="w-full rounded-full border-2 border-[#166534]/25 bg-white px-6 py-3.5 text-center text-sm font-bold text-[#166534] transition hover:border-[#166534] hover:bg-[#F0FDF4] sm:w-auto sm:px-8 sm:py-4 sm:text-base">{hero.secondaryCtaLabel}</a>
+              <a href={hero.secondaryCtaHref || '#features'} className="w-full rounded-full border-2 border-white/45 px-6 py-3.5 text-center text-sm font-bold transition hover:bg-white/15 sm:w-auto sm:px-8 sm:py-4 sm:text-base">{hero.secondaryCtaLabel}</a>
             )}
           </motion.div>
-          <motion.ul {...rise(0.55)} className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#4B5563]">
-            {highlights.map((t) => <li key={t} className="flex items-center gap-1.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#DCFCE7] text-[#166534]"><Icon name="check" className="h-3.5 w-3.5" /></span>{t}</li>)}
+          <motion.ul {...rise(0.55)} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#F0FDF4]">
+            {highlights.map((t) => <li key={t}><Icon name="check" className="mr-1 h-4 w-4" />{t}</li>)}
           </motion.ul>
         </div>
 
@@ -340,6 +340,10 @@ function Hero() {
         </motion.div>
         </motion.div>
       </div>
+
+      <svg aria-hidden="true" viewBox="0 0 1440 80" preserveAspectRatio="none" className="absolute bottom-0 left-0 h-14 w-full text-white">
+        <path fill="currentColor" d="M0 80V40C240 0 480 0 720 30s480 40 720 0v50z" />
+      </svg>
     </section>
   );
 }
