@@ -1136,24 +1136,17 @@ function Contact() {
   const BRAND = useBrand();
   const about = useSection('about', RAXWO);
   const plans = normalizePublicPlans(useSection('plans', PLANS));
-  const booking = { ...BOOKING, ...useSection('booking', BOOKING) };
-  const services = booking.services?.length ? booking.services : BOOKING.services;
   const companyWebsites = (Array.isArray(about.websites) ? about.websites : RAXWO.websites).filter((w) => w.visible !== false && w.url);
   const telHref = BRAND.phone ? `tel:${BRAND.phone.replace(/[^\d+]/g, '')}` : '';
   const [sent, setSent] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [service, setService] = useState('');
   const [plan, setPlan] = useState(plans[0]?.name ?? 'Not sure yet');
   const [preferredDate, setPreferredDate] = useState('');
   const [preferredTime, setPreferredTime] = useState('');
   const hasWhatsApp = /^\d{9,15}$/.test(BRAND.whatsapp);
   const hasContact = hasWhatsApp || Boolean(BRAND.email);
 
-  const serviceOptions = [
-    { value: '', label: 'General salon demo' },
-    ...services.map((svc) => ({ value: svc.name, label: `${svc.name} (${svc.duration})` })),
-  ];
   const planOptions = [
     ...plans.map((p) => ({ value: p.name, label: p.name })),
     { value: 'Not sure yet', label: 'Not sure yet' },
@@ -1176,7 +1169,7 @@ function Contact() {
           shop: form.shop,
           phone: form.phone,
           email: form.email || '',
-          service,
+          service: '',
           plan,
           preferredDate,
           preferredTime,
@@ -1186,11 +1179,10 @@ function Contact() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? 'Could not submit your booking request');
       formEl.reset();
-      setService('');
       setPlan(plans[0]?.name ?? 'Not sure yet');
       setPreferredDate('');
       setPreferredTime('');
-      const summary = `Hello, I’d like a ${BRAND.name} demo.\nName: ${form.name}\nSalon: ${form.shop}\nPhone: ${form.phone}\nService: ${service || '-'}\nSetup: ${plan}\nPreferred: ${preferredDate || '-'} ${preferredTime || ''}\n\n${form.message}`;
+      const summary = `Hello, I’d like a ${BRAND.name} demo.\nName: ${form.name}\nSalon: ${form.shop}\nPhone: ${form.phone}\nSetup: ${plan}\nPreferred: ${preferredDate || '-'} ${preferredTime || ''}\n\n${form.message}`;
       const followUpUrl = hasWhatsApp
         ? `https://wa.me/${BRAND.whatsapp}?text=${encodeURIComponent(summary)}`
         : BRAND.email
@@ -1271,11 +1263,7 @@ function Contact() {
                 <label className="min-w-0 text-sm font-bold">Salon name *<input name="shop" required maxLength={80} className="salora-input" /></label>
                 <label className="min-w-0 text-sm font-bold">Phone *<input name="phone" type="tel" required maxLength={24} title="Phone number, e.g. 0771234567" className="salora-input" /></label>
                 <label className="min-w-0 text-sm font-bold">Email<input name="email" type="email" maxLength={120} className="salora-input" /></label>
-                <div className="min-w-0 text-sm font-bold">
-                  <span>Service focus</span>
-                  <CustomSelect name="service" value={service} onChange={setService} options={serviceOptions} placeholder="General salon demo" />
-                </div>
-                <div className="min-w-0 text-sm font-bold">
+                <div className="min-w-0 text-sm font-bold sm:col-span-2">
                   <span>Salon setup</span>
                   <CustomSelect name="plan" value={plan} onChange={setPlan} options={planOptions} placeholder="Choose setup" />
                 </div>
