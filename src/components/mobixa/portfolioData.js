@@ -330,9 +330,8 @@ export const WHY_US = [
 export const GALLERY = [];
 
 export const STACK = [
-  { group: 'Salon Product Backend', items: [['', 'PHP']] },
-  { group: 'Portfolio Frontend', items: [['', 'React'], ['', 'Next.js'], ['', 'Tailwind CSS']] },
-  { group: 'Portfolio Backend & Media', items: [['', 'Node.js'], ['', 'MongoDB'], ['', 'Cloudinary']] },
+  { group: 'Product & Frontend', items: [['', 'PHP'], ['', 'React'], ['', 'Next.js'], ['', 'Tailwind CSS']] },
+  { group: 'Backend & Media', items: [['', 'Node.js'], ['', 'Express'], ['', 'MongoDB'], ['', 'Cloudinary']] },
   { group: 'Hosting & Deployment', items: [['', 'Hosting'], ['', 'Deployment'], ['', 'Netlify'], ['', 'Vercel']] },
 ];
 

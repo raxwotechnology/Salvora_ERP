@@ -1005,7 +1005,7 @@ function Stack() {
           title="Product & portfolio technology"
           sub="Salvora's salon management backend runs on PHP, while this portfolio and admin portal are built with Next.js, React, Node.js, MongoDB, Cloudinary and Tailwind CSS."
         />
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <div className={`grid gap-6 md:grid-cols-2 ${stack.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'}`}>
           {stack.map((s, i) => (
             <Reveal key={s.group} delay={i * 0.08}>
               <Tilt className="h-full">
