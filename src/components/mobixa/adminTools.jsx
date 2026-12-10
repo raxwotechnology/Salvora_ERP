@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, errMsg } from '@/lib/client-api';
 import { optimizeImage } from '@/lib/media-utils';
+import { Sortable } from '@/components/admin/Sortable';
 import { BRAND, RAXWO, ROLES } from './portfolioData';
 
 function sendFormWithProgress(url, method, formData, onProgress) {
@@ -149,6 +150,9 @@ export function Manager({ kind, onClose, inline = false }) {
       : cfg.fields;
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dragOver, setDragOver] = useState(false);
+  const [orderedList, setOrderedList] = useState(list);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [file, setFile] = useState(null);
@@ -163,6 +167,37 @@ export function Manager({ kind, onClose, inline = false }) {
   const isVideo = kind === 'video';
   const supportsStatus = isImage || isVideo || kind === 'testimonial' || kind === 'voice';
   const cloudinaryReady = imageStorage === 'cloudinary';
+
+  useEffect(() => {
+    setOrderedList(list);
+  }, [list]);
+
+  const filteredList = orderedList.filter((it) => {
+    if (statusFilter === 'published') return it.status !== 'draft';
+    if (statusFilter === 'draft') return it.status === 'draft';
+    return true;
+  });
+
+  function applySelectedFile(selected) {
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type)) {
+      if (createFileRef.current) createFileRef.current.value = '';
+      setFile(null);
+      setError('Choose a JPG, PNG or WebP image.');
+      return;
+    }
+    if (selected.size > 2 * 1024 * 1024) {
+      if (createFileRef.current) createFileRef.current.value = '';
+      setFile(null);
+      setError('Choose a file 2 MB or smaller.');
+      return;
+    }
+    setError('');
+    setFile(selected);
+  }
 
   const currentSlotItem = kind === 'logo'
     ? list[0] ?? null
@@ -226,26 +261,33 @@ export function Manager({ kind, onClose, inline = false }) {
     if (editFileRef.current) editFileRef.current.value = '';
   }
 
-  async function reorder(index, delta) {
-    const target = index + delta;
-    if (target < 0 || target >= list.length) return;
-    const next = [...list];
-    [next[index], next[target]] = [next[target], next[index]];
+  async function persistOrder(next) {
+    const previous = orderedList;
+    setOrderedList(next);
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await api('/api/admin/portfolio/reorder', {
-        method: 'PUT',
+        method: 'PATCH',
         body: { ids: next.map((it) => it.id) },
       });
       await reload();
-      setNotice('Display order updated.');
+      setNotice('Display order saved.');
     } catch (err) {
+      setOrderedList(previous);
       setError(errMsg(err));
     } finally {
       setBusy(false);
     }
+  }
+
+  async function reorder(index, delta) {
+    const target = index + delta;
+    if (target < 0 || target >= orderedList.length) return;
+    const next = [...orderedList];
+    [next[index], next[target]] = [next[target], next[index]];
+    await persistOrder(next);
   }
 
   async function add(e) {
@@ -258,6 +300,7 @@ export function Manager({ kind, onClose, inline = false }) {
     try {
       const body = new FormData(form);
       body.set('kind', kind);
+      if (isImage && file) body.set('file', file);
       const data = isImage
         ? await sendFormWithProgress('/api/admin/portfolio', 'POST', body, setUploadProgress)
         : await (async () => {
@@ -389,25 +432,30 @@ export function Manager({ kind, onClose, inline = false }) {
                       )}
                     </div>
                   )}
-                  <input
-                    ref={createFileRef}
-                    name={name}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    required
-                    className={box}
-                    onChange={(event) => {
-                      const selected = event.target.files[0] ?? null;
-                      if (selected?.size > 2 * 1024 * 1024) {
-                        event.target.value = '';
-                        setFile(null);
-                        setError('Choose a file 2 MB or smaller.');
-                        return;
-                      }
-                      setError('');
-                      setFile(selected);
+                  <div
+                    onDragOver={(event) => {
+                      event.preventDefault();
+                      setDragOver(true);
                     }}
-                  />
+                    onDragLeave={() => setDragOver(false)}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      setDragOver(false);
+                      applySelectedFile(event.dataTransfer.files?.[0] ?? null);
+                    }}
+                    className={`rounded-lg border-2 border-dashed p-3 text-center transition ${dragOver ? 'border-forest-600 bg-forest-50' : 'border-stone-300 bg-white'}`}
+                  >
+                    <p className="mb-2 text-xs font-medium text-stone-600">Drag &amp; drop a JPG, PNG or WebP image here, or browse below</p>
+                    <input
+                      ref={createFileRef}
+                      name={name}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      required={!file}
+                      className={box}
+                      onChange={(event) => applySelectedFile(event.target.files[0] ?? null)}
+                    />
+                  </div>
                   {preview && (
                     <div>
                       <div className="mb-1.5 flex items-center justify-between">
@@ -448,12 +496,46 @@ export function Manager({ kind, onClose, inline = false }) {
           </button>
         </form>
 
-        {(list.length > 0 || isImage) && (
+        {(orderedList.length > 0 || isImage) && (
           <div className="mt-6 border-t border-stone-300 pt-4">
-            <h4 className="mb-3 text-sm font-bold">{isImage ? 'Saved Cloudinary images' : 'Added so far'}</h4>
-            {list.length === 0 && <p className="rounded-lg border border-dashed border-stone-300 p-4 text-sm text-stone-600">No images uploaded in this section yet.</p>}
-            <ul className="space-y-1.5">
-              {list.map((it, index) => {
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h4 className="text-sm font-bold">{isImage ? 'Saved Cloudinary images' : 'Added so far'}</h4>
+              {supportsStatus && orderedList.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
+                  {[
+                    ['all', `All (${orderedList.length})`],
+                    ['published', `Published (${orderedList.filter((i) => i.status !== 'draft').length})`],
+                    ['draft', `Drafts (${orderedList.filter((i) => i.status === 'draft').length})`],
+                  ].map(([key, lbl]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setStatusFilter(key)}
+                      aria-pressed={statusFilter === key}
+                      className={`rounded-full px-3 py-1 transition ${statusFilter === key ? 'bg-forest-700 text-white' : 'border border-stone-300 bg-white text-stone-700 hover:bg-stone-50'}`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            {filteredList.length === 0 && (
+              <p className="rounded-lg border border-dashed border-stone-300 p-4 text-sm text-stone-600">
+                {orderedList.length === 0 ? 'No items added in this section yet.' : 'No items match this status filter.'}
+              </p>
+            )}
+            <Sortable
+              items={filteredList}
+              getId={(it) => it.id}
+              onReorder={(nextFiltered) => {
+                if (statusFilter === 'all') {
+                  persistOrder(nextFiltered);
+                }
+              }}
+              className="space-y-1.5"
+              render={(it, handle) => {
+                const index = orderedList.findIndex((x) => x.id === it.id);
                 const label = it.kind === 'screen' ? shots.get(it.title) ?? it.title : it.title || it.name;
                 const savedUrl = cloudinaryUrl(it.imageUrl);
                 const isEditingItem = editing?.id === it.id;
@@ -465,8 +547,9 @@ export function Manager({ kind, onClose, inline = false }) {
                       ? it.videoSource.toUpperCase()
                       : '';
                 return (
-                  <li key={it.id} className="rounded-lg border border-stone-200 px-3 py-3 text-sm">
+                  <div className="rounded-lg border border-stone-200 bg-white px-3 py-3 text-sm">
                     <div className="flex items-center gap-3">
+                      {statusFilter === 'all' && orderedList.length > 1 && handle}
                       {savedUrl ? (
                         <a href={savedUrl} target="_blank" rel="noreferrer" aria-label={`Open ${label}`}>
                           <img src={savedUrl} alt={label} className="h-12 w-16 rounded border border-stone-200 bg-forest-50 object-contain" />
@@ -488,10 +571,10 @@ export function Manager({ kind, onClose, inline = false }) {
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
                       {supportsStatus && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
                       {(isImage || isVideo) && <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">{it.kind === 'screen' ? 'Replace image' : isVideo ? 'Edit video' : 'Edit / Replace image'}</button>}
-                      {list.length > 1 && (
+                      {orderedList.length > 1 && (
                         <>
-                          <button type="button" disabled={busy || index === 0} onClick={() => reorder(index, -1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move up</button>
-                          <button type="button" disabled={busy || index === list.length - 1} onClick={() => reorder(index, 1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move down</button>
+                          <button type="button" disabled={busy || index <= 0} onClick={() => reorder(index, -1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move up</button>
+                          <button type="button" disabled={busy || index >= orderedList.length - 1} onClick={() => reorder(index, 1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move down</button>
                         </>
                       )}
                       <button type="button" disabled={busy} onClick={() => remove(it)} className="font-semibold text-red-700 hover:underline">Delete</button>
@@ -639,10 +722,10 @@ export function Manager({ kind, onClose, inline = false }) {
                         </div>
                       </form>
                     )}
-                  </li>
+                  </div>
                 );
-              })}
-            </ul>
+              }}
+            />
           </div>
         )}
       </div>

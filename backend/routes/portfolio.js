@@ -314,7 +314,13 @@ router.put("/content/:section", async (req, res) => {
   const data = SECTIONS[name].parse(req.body?.data);
   await connectDb();
   await PortfolioContent.updateOne({ key: "main" }, { $set: { [`sections.${name}`]: data } }, { upsert: true });
-  await logActivity(req.admin.email, "portfolio-content-saved", "portfolio", name, name);
+  await logActivity(
+    req.admin.email,
+    name === "plans" ? "pricing-updated" : "portfolio-content-saved",
+    "portfolio",
+    name,
+    name === "plans" ? "Updated 4 pricing plans" : name,
+  );
   res.json({ ok: true });
 });
 
@@ -327,7 +333,7 @@ router.delete("/content/:section", async (req, res) => {
   res.json({ ok: true });
 });
 
-router.put("/reorder", async (req, res) => {
+async function handleReorder(req, res) {
   const { ids } = parseBody(
     req,
     z.object({
@@ -342,7 +348,10 @@ router.put("/reorder", async (req, res) => {
   );
   await logActivity(req.admin.email, "portfolio-reordered", "portfolio", "order", `${ids.length} items`);
   res.json({ ok: true });
-});
+}
+
+router.put("/reorder", handleReorder);
+router.patch("/reorder", handleReorder);
 
 router.patch("/:id", receiveIfMultipart, async (req, res) => {
   const { id } = req.params;
@@ -438,8 +447,15 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
   if (uploaded && original.image?.publicId && original.image.publicId !== uploaded.publicId) {
     cleanupFailed = !(await cleanupImage(original.image.publicId));
   }
+  const action = uploaded
+    ? "portfolio-image-replaced"
+    : changes.status === "published"
+      ? "portfolio-published"
+      : changes.status === "draft"
+        ? "portfolio-unpublished"
+        : "portfolio-item-updated";
   const detail = uploaded ? "Image replaced" : (changes.status ?? "Item updated");
-  await logActivity(req.admin.email, "portfolio-item-updated", "portfolio", id, detail);
+  await logActivity(req.admin.email, action, "portfolio", id, detail);
   res.json({ item: toDTO(doc), cleanupFailed });
 });
 

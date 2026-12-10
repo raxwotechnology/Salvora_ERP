@@ -3,6 +3,7 @@
 import nextEnv from "@next/env";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { connectDb } from "../lib/db.js";
 import { Admin } from "../models/Admin.js";
 import { Project } from "../models/Project.js";
 import { Settings } from "../models/Settings.js";
@@ -18,7 +19,7 @@ async function main() {
   if (!uri) throw new Error("MONGODB_URI is missing. Fill in the project root .env.local first.");
   if (!email || !password) throw new Error("ADMIN_EMAIL and ADMIN_PASSWORD are required in the project root .env.local.");
   if (password.length < 12) throw new Error("ADMIN_PASSWORD must be at least 12 characters.");
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000 });
+  await connectDb();
   const existing = await Admin.findOne({ email });
   if (existing) {
     console.log(`Admin ${email} already exists. Leaving the password unchanged.`);

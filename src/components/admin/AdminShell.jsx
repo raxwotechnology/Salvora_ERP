@@ -7,13 +7,15 @@ const NAV = [
   { href: "/admin", label: "Dashboard", icon: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" },
   { href: "/admin/media", label: "Media library", icon: "M3 4h18v16H3zM3 16l5-5 4 4 3-3 6 5M16 8h.01" },
   { href: "/admin/portfolio", label: "Home page content", icon: "M4 5h16v14H4zM4 9h16M9 9v10" },
-  { href: "/admin/bookings", label: "Demo bookings", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" },
+  { href: "/admin/categories", label: "Categories", icon: "M4 6h16M4 12h16M4 18h10" },
+  { href: "/admin/bookings", label: "Bookings", icon: "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" },
   {
     href: "/admin/settings",
     label: "Settings",
     icon: "M12 15a3 3 0 100-6 3 3 0 000 6zM19 12a7 7 0 00-.1-1.2l2-1.5-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.7a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.5A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.7a7 7 0 002-1.2l2.4 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z",
   },
   { href: "/admin/activity", label: "Activity log", icon: "M12 8v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z" },
+  { href: "/admin/preview", label: "Preview website", icon: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z" },
 ];
 function Icon({ d }) {
   return (

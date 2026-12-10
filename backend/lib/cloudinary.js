@@ -69,7 +69,7 @@ export async function uploadImage(buffer, filename) {
   const type = imageContentType(buffer);
   if (!type) throw new ApiError(400, "Choose a JPG, PNG or WebP image.");
   const { assetFolder } = getCloudinaryConfig();
-  const id = `salora-portfolio/${randomUUID()}`;
+  const id = `salvora-portfolio/${randomUUID()}`;
   const params = {
     public_id: id,
     overwrite: "false",

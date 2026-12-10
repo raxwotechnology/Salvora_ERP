@@ -351,7 +351,7 @@ function Hero() {
 function Clients() {
   const added = useKind('client');
   const list = added
-    .map((c) => ({ id: c.id, name: c.name, src: cloudinaryUrl(c.imageUrl) }))
+    .map((c) => ({ id: c.id, name: c.name, status: c.status, src: cloudinaryUrl(c.imageUrl) }))
     .filter((c) => Boolean(c.src));
   const row = list.length > 0 ? [...list, ...list] : [];
   return (
@@ -366,7 +366,8 @@ function Clients() {
         <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
           <div className="flex w-max animate-marquee gap-6 px-4 hover:[animation-play-state:paused] motion-reduce:animate-none">
             {row.map((c, i) => (
-              <div key={`${c.id}-${i}`} className="flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F0FDF4]/50 p-3.5 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:bg-white">
+              <div key={`${c.id}-${i}`} className="relative flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F0FDF4]/50 p-3.5 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:bg-white">
+                {c.status === 'draft' && <span className="absolute right-1.5 top-1.5 z-10 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Draft</span>}
                 <Img srcs={c.src} label={c.name} className="h-full w-full object-contain transition" />
               </div>
             ))}
@@ -641,7 +642,10 @@ function Videos() {
                 <Video file={v.file} youtube={v.youtube} videoUrl={v.videoUrl} videoSource={v.videoSource} label={v.title} />
               </div>
               <div>
-                <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold tracking-widest text-[#166534]">VIDEO {idx + 1}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold tracking-widest text-[#166534]">VIDEO {idx + 1}</span>
+                  {v.status === 'draft' && <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold uppercase text-white">Draft</span>}
+                </div>
                 <h3 className="mt-3 text-xl font-bold tracking-tight text-[#1F2937] sm:text-2xl md:text-3xl">{v.title}</h3>
                 {v.text && <p className="mt-2 text-sm leading-relaxed text-[#6B7280] sm:text-base">{v.text}</p>}
                 {v.steps?.length > 0 && (
@@ -810,7 +814,7 @@ function Gallery() {
   const [zoom, setZoom] = useState(null);
   const added = useKind('gallery');
   const all = added
-    .map((g) => ({ file: g.id, label: g.title, type: g.galleryType, src: cloudinaryUrl(g.imageUrl, 900), fullSrc: cloudinaryUrl(g.imageUrl) }))
+    .map((g) => ({ file: g.id, label: g.title, type: g.galleryType, status: g.status, src: cloudinaryUrl(g.imageUrl, 900), fullSrc: cloudinaryUrl(g.imageUrl) }))
     .filter((g) => Boolean(g.src));
   const items = all.filter((g) => filter === 'all' || g.type === filter);
 
@@ -854,6 +858,7 @@ function Gallery() {
             {items.map((g) => (
               <motion.button layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3 }}
                 type="button" key={g.file} aria-label={g.label} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white text-left shadow-sm transition hover:border-[#22C55E] hover:shadow-md">
+                {g.status === 'draft' && <span className="absolute right-2 top-2 z-10 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white shadow">Draft</span>}
                 <Img srcs={g.src} label={g.label} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-[#1F2937]/70 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
                 <span className="absolute inset-x-0 bottom-0 translate-y-2 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 sm:text-sm">{g.label}</span>
@@ -1368,13 +1373,12 @@ function FloatingActions() {
   );
 }
 
-export default function Portfolio({ section }) {
+export default function Portfolio({ section, preview = false }) {
   return (
-    <PortfolioProvider>
+    <PortfolioProvider admin={preview}>
       <MotionConfig reducedMotion="user">
-      {/* The site defaults to a dark theme; this page is light-only, so force light form controls/scrollbars. */}
-      <div className="salora-page overflow-x-clip bg-white text-slate-900" style={{ colorScheme: 'light' }}>
-        <Header />
+      <div className="salora-page overflow-x-clip bg-white text-[#1F2937]" style={{ colorScheme: 'light' }}>
+        {!preview && <Header />}
         <Hero />
         <Clients />
         <Overview />
