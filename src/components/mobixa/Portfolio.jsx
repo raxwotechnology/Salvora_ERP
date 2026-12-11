@@ -364,7 +364,7 @@ function Clients() {
     .filter((c) => Boolean(c.src));
   const row = list.length > 0 ? [...list, ...list] : [];
   return (
-    <section id="customers" data-section="customers" className="scroll-mt-24 border-y border-[#E5E7EB] bg-white py-14">
+    <section id="customers" data-section="customers" className="scroll-mt-24 bg-white py-14">
       <div className={`${WRAP}`}>
         <div className="text-center">
           <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#166534]">Trusted Customers</span>
