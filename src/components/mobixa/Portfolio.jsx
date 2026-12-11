@@ -7,7 +7,7 @@ import {
 } from './portfolioData';
 import { Icon } from './Icon';
 import { CustomDatePicker, CustomSelect, CustomTimePicker } from './FormControls';
-import { PortfolioProvider, cloudinaryUrl, useBrand, useKind, useSection, useShotInfo } from './adminTools';
+import { PortfolioProvider, cloudinaryUrl, useBrand, useKind, usePortfolio, useSection, useShotInfo } from './adminTools';
 import { embedUrl, parseVideoUrl } from '@/lib/media-utils';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -778,7 +778,7 @@ function Feedback() {
         {voices.map((v, i) => (
           <Reveal key={v.id ?? v.file} delay={i * 0.1}>
             <Card className="overflow-hidden transition hover:-translate-y-1.5">
-              <Video file={v.file} youtube={v.youtube} label={`${v.name} — ${v.shop}`} />
+              <Video file={v.file} youtube={v.youtube} videoUrl={v.videoUrl} videoSource={v.videoSource} label={`${v.name} — ${v.shop}`} />
               <div className="p-4"><div className="font-bold">{v.name}</div><div className="text-sm text-slate-500">{v.shop}</div></div>
             </Card>
           </Reveal>
@@ -821,11 +821,53 @@ function WhyUs() {
 function Gallery() {
   const [filter, setFilter] = useState('all');
   const [zoom, setZoom] = useState(null);
+  const { categories } = usePortfolio();
   const added = useKind('gallery');
   const all = added
-    .map((g) => ({ file: g.id, label: g.title, type: g.galleryType, status: g.status, src: cloudinaryUrl(g.imageUrl, 900), fullSrc: cloudinaryUrl(g.imageUrl) }))
+    .map((g) => ({
+      file: g.id,
+      label: g.title,
+      alt: g.altText || g.title,
+      type: g.galleryType,
+      categoryId: g.categoryId || '',
+      status: g.status,
+      src: cloudinaryUrl(g.imageUrl, 900),
+      fullSrc: cloudinaryUrl(g.imageUrl),
+    }))
     .filter((g) => Boolean(g.src));
-  const items = all.filter((g) => filter === 'all' || g.type === filter);
+
+  const visibleCategories = Array.isArray(categories) ? categories.filter((c) => c.isVisible !== false) : [];
+  const inferCatType = (cat) => {
+    const hay = `${cat?.slug ?? ''} ${cat?.name ?? ''}`.toLowerCase();
+    return hay.includes('salon') || hay.includes('shop') ? 'shop' : 'system';
+  };
+
+  const filters = visibleCategories.length > 0
+    ? [
+        { key: 'all', label: 'All', icon: 'image' },
+        ...visibleCategories.map((c) => ({
+          key: `cat:${c.id}`,
+          id: c.id,
+          label: c.name,
+          fallbackType: inferCatType(c),
+          icon: inferCatType(c) === 'shop' ? 'scissors' : 'pc',
+        })),
+      ]
+    : [
+        { key: 'all', label: 'All', icon: 'image' },
+        { key: 'system', label: 'System Screenshots', fallbackType: 'system', icon: 'pc' },
+        { key: 'shop', label: 'In-Salon Photos', fallbackType: 'shop', icon: 'scissors' },
+      ];
+
+  const activeFilter = filters.find((f) => f.key === filter) ?? filters[0];
+  const items = all.filter((g) => {
+    if (activeFilter.key === 'all') return true;
+    if (activeFilter.id) {
+      if (g.categoryId) return g.categoryId === activeFilter.id;
+      return g.type === activeFilter.fallbackType;
+    }
+    return g.type === activeFilter.fallbackType;
+  });
 
   useEffect(() => {
     if (!zoom) return undefined;
@@ -834,26 +876,20 @@ function Gallery() {
     return () => window.removeEventListener('keydown', onKey);
   }, [zoom]);
 
-  const filters = [
-    ['all', 'All', 'image'],
-    ['system', 'System Screenshots', 'pc'],
-    ['shop', 'In-Salon Photos', 'scissors'],
-  ];
-
   return (
     <section data-section="gallery" className={`${WRAP} py-16 md:py-24`}>
       <SectionTitle id="gallery" kicker="Gallery" title="Inside the salon system" />
       <div className="mb-10 flex flex-wrap justify-center gap-2">
-        {filters.map(([f, l, icon]) => (
+        {filters.map((f) => (
           <button
             type="button"
-            key={f}
-            onClick={() => setFilter(f)}
-            aria-pressed={filter === f}
-            className={`relative rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${filter === f ? 'text-white' : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#22C55E] hover:text-[#166534]'}`}
+            key={f.key}
+            onClick={() => setFilter(f.key)}
+            aria-pressed={activeFilter.key === f.key}
+            className={`relative rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${activeFilter.key === f.key ? 'text-white' : 'border border-[#E5E7EB] bg-white text-[#4B5563] hover:border-[#22C55E] hover:text-[#166534]'}`}
           >
-            {filter === f && <motion.span layoutId="gal-pill" className="absolute inset-0 rounded-full bg-[#166534] shadow-md shadow-[#166534]/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
-            <span className="relative inline-flex items-center gap-1.5"><Icon name={icon} className="h-4 w-4" />{l}</span>
+            {activeFilter.key === f.key && <motion.span layoutId="gal-pill" className="absolute inset-0 rounded-full bg-[#166534] shadow-md shadow-[#166534]/20" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
+            <span className="relative inline-flex items-center gap-1.5"><Icon name={f.icon} className="h-4 w-4" />{f.label}</span>
           </button>
         ))}
       </div>
@@ -866,9 +902,9 @@ function Gallery() {
           <AnimatePresence mode="popLayout">
             {items.map((g) => (
               <motion.button layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3 }}
-                type="button" key={g.file} aria-label={g.label} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white text-left shadow-sm transition hover:border-[#22C55E] hover:shadow-md">
+                type="button" key={g.file} aria-label={g.alt} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white text-left shadow-sm transition hover:border-[#22C55E] hover:shadow-md">
                 {g.status === 'draft' && <span className="absolute right-2 top-2 z-10 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white shadow">Draft</span>}
-                <Img srcs={g.src} label={g.label} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" />
+                <Img srcs={g.src} label={g.alt} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-[#1F2937]/70 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
                 <span className="absolute inset-x-0 bottom-0 translate-y-2 p-3 text-xs font-semibold text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100 sm:text-sm">{g.label}</span>
               </motion.button>
@@ -878,13 +914,13 @@ function Gallery() {
       )}
       <AnimatePresence>
         {zoom && (
-          <motion.div role="dialog" aria-modal="true" aria-label={zoom.label} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoom(null)}
+          <motion.div role="dialog" aria-modal="true" aria-label={zoom.alt} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setZoom(null)}
             className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
             <motion.div initial={{ scale: 0.94, y: 16 }} animate={{ scale: 1, y: 0 }} onClick={(e) => e.stopPropagation()} className="relative max-h-[90vh] max-w-5xl overflow-hidden rounded-2xl bg-white shadow-2xl">
               <button type="button" onClick={() => setZoom(null)} aria-label="Close preview" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1F2937] shadow hover:bg-white">
                 <Icon name="close" className="h-5 w-5" />
               </button>
-              <Img srcs={zoom.fullSrc || zoom.src} label={zoom.label} className="max-h-[80vh] w-full object-contain bg-[#F0FDF4]/40" />
+              <Img srcs={zoom.fullSrc || zoom.src} label={zoom.alt} className="max-h-[80vh] w-full object-contain bg-[#F0FDF4]/40" />
               {zoom.label && <div className="border-t border-[#E5E7EB] px-4 py-3 text-center text-sm font-semibold text-[#1F2937]">{zoom.label}</div>}
             </motion.div>
           </motion.div>
@@ -1349,7 +1385,7 @@ function Footer() {
       </div>
       <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#DCFCE7] py-5 text-xs text-[#6B7280]">
         <span>© {new Date().getFullYear()} {BRAND.company}. All rights reserved.</span>
-        <a href="/admin/login" aria-label="Admin login" className="inline-flex items-center gap-1.5 font-semibold text-[#166534] transition hover:underline">
+        <a href="/admin" aria-label="Admin" className="inline-flex items-center gap-1.5 font-semibold text-[#166534] transition hover:underline">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
           Admin
         </a>

@@ -4,6 +4,7 @@ const PortfolioItemSchema = new Schema(
   {
     kind: { type: String, required: true, enum: ["client", "gallery", "testimonial", "video", "voice", "screen", "logo", "website"], index: true },
     title: String,
+    altText: String,
     name: String,
     shop: String,
     text: String,

@@ -144,11 +144,21 @@ export const KINDS = {
   client: { title: 'Trusted customers', fields: [['name', 'Customer / salon name'], FILE] },
   gallery: {
     title: 'Gallery photos',
-    fields: [['title', 'Caption'], ['galleryType', 'Category', 'select', [['system', 'System Screenshots'], ['shop', 'In-Salon Photos']]], FILE],
+    fields: [
+      ['title', 'Caption'],
+      ['altText', 'Alt text (required to publish)'],
+      ['galleryType', 'Category filter', 'select', [['system', 'System Screenshots'], ['shop', 'In-Salon Photos']]],
+      FILE,
+    ],
   },
   website: {
     title: 'Website screenshots',
-    fields: [['shop', 'Company website', 'select', []], ['title', 'Screenshot caption'], FILE],
+    fields: [
+      ['shop', 'Company website', 'select', []],
+      ['title', 'Screenshot caption'],
+      ['altText', 'Alt text (optional)'],
+      FILE,
+    ],
   },
   testimonial: {
     title: 'Testimonials',
@@ -167,7 +177,7 @@ export const KINDS = {
     title: 'Product screenshots',
     fields: [['title', 'Screen', 'select', HERO_SCREENS], ['device', 'Device', 'select', [['pc', 'PC'], ['tab', 'Tablet'], ['mobile', 'Mobile']]], FILE],
   },
-  voice: { title: 'Customer voice videos', fields: [['name', 'Customer name'], ['shop', 'Salon'], ['youtube', 'YouTube link']] },
+  voice: { title: 'Customer voice videos', fields: [['name', 'Customer name'], ['shop', 'Salon'], ['youtube', 'Video URL (YouTube, Vimeo, or Cloudinary)']] },
 };
 
 const box = 'field mt-1';
@@ -197,7 +207,7 @@ export function Manager({ kind, onClose, inline = false }) {
     : kind === 'website'
       ? [['shop', 'Company website', 'select', websiteOptions], ...cfg.fields.slice(1)]
       : kind === 'gallery' && categories.length > 0
-        ? [cfg.fields[0], cfg.fields[1], ['categoryId', 'Managed category (from Categories)', 'select', categoryOptions], cfg.fields[2]]
+        ? [cfg.fields[0], cfg.fields[1], cfg.fields[2], ['categoryId', 'Managed category (from Categories)', 'select', categoryOptions], cfg.fields[3]]
         : cfg.fields;
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
@@ -214,7 +224,9 @@ export function Manager({ kind, onClose, inline = false }) {
   const editFileRef = useRef(null);
   const isImage = fields.some(([, , type]) => type === 'file');
   const isVideo = kind === 'video';
-  const supportsStatus = isImage || isVideo || kind === 'testimonial' || kind === 'voice';
+  const isTestimonial = kind === 'testimonial';
+  const isVoice = kind === 'voice';
+  const supportsStatus = isImage || isVideo || isTestimonial || isVoice;
   const cloudinaryReady = imageStorage === 'cloudinary';
 
   useEffect(() => {
@@ -302,12 +314,15 @@ export function Manager({ kind, onClose, inline = false }) {
       id: item.id,
       label,
       initialLabel: label,
+      altText: item.altText ?? '',
+      initialAltText: item.altText ?? '',
       galleryType: item.galleryType ?? 'system',
       initialGalleryType: item.galleryType ?? 'system',
       categoryId: item.categoryId ?? '',
       initialCategoryId: item.categoryId ?? '',
-      shop: item.shop ?? websiteOptions[0]?.[0] ?? '',
+      shop: item.shop ?? (kind === 'website' ? (websiteOptions[0]?.[0] ?? '') : ''),
       initialShop: item.shop ?? '',
+      rating: item.rating ?? 5,
       text: item.text ?? '',
       youtube: item.videoUrl || (item.youtube ? `https://www.youtube.com/watch?v=${item.youtube}` : ''),
       steps: (item.steps ?? []).join('\n'),
@@ -405,6 +420,7 @@ export function Manager({ kind, onClose, inline = false }) {
         const body = new FormData();
         body.set('file', changes.file);
         if (changes.label && item.kind !== 'screen') body.set('label', changes.label);
+        if (changes.altText !== undefined) body.set('altText', changes.altText);
         if (changes.galleryType) body.set('galleryType', changes.galleryType);
         if (changes.categoryId !== undefined) body.set('categoryId', changes.categoryId);
         if (changes.shop) body.set('shop', changes.shop);
@@ -538,7 +554,7 @@ export function Manager({ kind, onClose, inline = false }) {
                   )}
                 </div>
               ) : (
-                <input name={name} required maxLength={120} className={box} />
+                <input name={name} required={name !== 'altText'} maxLength={name === 'altText' ? 160 : 120} className={box} />
               )}
             </label>
           ))}
@@ -651,7 +667,9 @@ export function Manager({ kind, onClose, inline = false }) {
                         </>
                       )}
                       {supportsStatus && !pendingUrl && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
-                      {(isImage || isVideo) && <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">{it.kind === 'screen' ? 'Replace image' : isVideo ? 'Edit video' : 'Edit / Replace image'}</button>}
+                      <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">
+                        {it.kind === 'screen' ? 'Replace image' : isImage ? 'Edit / Replace image' : 'Edit'}
+                      </button>
                       {orderedList.length > 1 && (
                         <>
                           <button type="button" disabled={busy || index <= 0} onClick={() => reorder(index, -1)} className="font-semibold text-stone-600 hover:underline disabled:opacity-40">Move up</button>
@@ -695,22 +713,92 @@ export function Manager({ kind, onClose, inline = false }) {
                         </div>
                       </form>
                     )}
+                    {isEditingItem && isTestimonial && (
+                      <form
+                        className="mt-3 space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          update(it, {
+                            name: editing.label.trim(),
+                            shop: editing.shop.trim(),
+                            rating: Number(editing.rating),
+                            text: editing.text.trim(),
+                          });
+                        }}
+                      >
+                        <label className="block font-semibold">
+                          Customer name
+                          <input value={editing.label} required maxLength={80} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, label: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Salon
+                          <input value={editing.shop} required maxLength={80} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, shop: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Rating
+                          <select className={box} value={editing.rating} onChange={(e) => setEditing((prev) => ({ ...prev, rating: Number(e.target.value) }))}>
+                            {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} stars</option>)}
+                          </select>
+                        </label>
+                        <label className="block font-semibold">
+                          Review text
+                          <textarea rows={3} required maxLength={400} className={box} value={editing.text} onChange={(e) => setEditing((prev) => ({ ...prev, text: e.target.value }))} />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button disabled={busy} className="btn-admin">{busy ? 'Saving…' : 'Save testimonial'}</button>
+                          <button type="button" disabled={busy} className="btn-admin-ghost" onClick={cancelEdit}>Cancel</button>
+                        </div>
+                      </form>
+                    )}
+                    {isEditingItem && isVoice && (
+                      <form
+                        className="mt-3 space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          update(it, {
+                            name: editing.label.trim(),
+                            shop: editing.shop.trim(),
+                            youtube: editing.youtube.trim(),
+                          });
+                        }}
+                      >
+                        <label className="block font-semibold">
+                          Customer name
+                          <input value={editing.label} required maxLength={80} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, label: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Salon
+                          <input value={editing.shop} required maxLength={80} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, shop: e.target.value }))} />
+                        </label>
+                        <label className="block font-semibold">
+                          Video URL (YouTube, Vimeo, or Cloudinary)
+                          <input value={editing.youtube} required maxLength={400} className={box} onChange={(e) => setEditing((prev) => ({ ...prev, youtube: e.target.value }))} />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button disabled={busy} className="btn-admin">{busy ? 'Saving…' : 'Save voice video'}</button>
+                          <button type="button" disabled={busy} className="btn-admin-ghost" onClick={cancelEdit}>Cancel</button>
+                        </div>
+                      </form>
+                    )}
                     {isEditingItem && isImage && (
                       <form
                         className="mt-3 space-y-3 rounded-lg border border-stone-200 bg-stone-50 p-3"
                         onSubmit={(event) => {
                           event.preventDefault();
                           const trimmedLabel = editing.label.trim();
+                          const trimmedAlt = editing.altText.trim();
                           const labelChanged = it.kind !== 'screen' && trimmedLabel && trimmedLabel !== editing.initialLabel;
+                          const altChanged = (it.kind === 'gallery' || it.kind === 'website') && trimmedAlt !== editing.initialAltText;
                           const galleryTypeChanged = it.kind === 'gallery' && editing.galleryType !== editing.initialGalleryType;
                           const categoryChanged = it.kind === 'gallery' && editing.categoryId !== editing.initialCategoryId;
                           const shopChanged = it.kind === 'website' && editing.shop !== editing.initialShop;
-                          if (!editing.file && !labelChanged && !galleryTypeChanged && !categoryChanged && !shopChanged) {
+                          if (!editing.file && !labelChanged && !altChanged && !galleryTypeChanged && !categoryChanged && !shopChanged) {
                             setError('Choose a replacement image or update a field before saving.');
                             return;
                           }
                           update(it, {
                             ...(labelChanged ? { label: trimmedLabel } : {}),
+                            ...(altChanged ? { altText: trimmedAlt } : {}),
                             ...(galleryTypeChanged ? { galleryType: editing.galleryType } : {}),
                             ...(categoryChanged ? { categoryId: editing.categoryId || null } : {}),
                             ...(shopChanged ? { shop: editing.shop } : {}),
@@ -774,6 +862,17 @@ export function Manager({ kind, onClose, inline = false }) {
                               maxLength={80}
                               className={box}
                               onChange={(event) => setEditing((prev) => ({ ...prev, label: event.target.value }))}
+                            />
+                          </label>
+                        )}
+                        {(it.kind === 'gallery' || it.kind === 'website') && (
+                          <label className="block font-semibold">
+                            Alt text {it.kind === 'gallery' ? '(required to publish)' : '(optional)'}
+                            <input
+                              value={editing.altText}
+                              maxLength={160}
+                              className={box}
+                              onChange={(event) => setEditing((prev) => ({ ...prev, altText: event.target.value }))}
                             />
                           </label>
                         )}

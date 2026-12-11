@@ -75,6 +75,7 @@ const toDTO = (d, opts = {}) => {
     id: String(d._id),
     kind: d.kind,
     title: d.title,
+    altText: d.altText ?? "",
     name: d.name,
     shop: d.shop,
     text: d.text,
@@ -167,11 +168,18 @@ const schema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("gallery"),
     title: s(80),
+    altText: z.string().trim().max(160).optional(),
     galleryType: z.enum(["system", "shop"]).optional(),
     categoryId: z.string().trim().optional(),
     status: imageStatus,
   }),
-  z.object({ kind: z.literal("website"), title: s(80), shop: s(80), status: imageStatus }),
+  z.object({
+    kind: z.literal("website"),
+    title: s(80),
+    altText: z.string().trim().max(160).optional(),
+    shop: s(80),
+    status: imageStatus,
+  }),
   z.object({ kind: z.literal("testimonial"), name: s(80), shop: s(80), rating: z.coerce.number().int().min(1).max(5), text: s(400), status: status.default("published") }),
   z.object({
     kind: z.literal("video"),
@@ -181,7 +189,7 @@ const schema = z.discriminatedUnion("kind", [
     steps: z.string().max(800).optional(),
     status: status.default("published"),
   }),
-  z.object({ kind: z.literal("voice"), name: s(80), shop: s(80), youtube: yt, status: status.default("published") }),
+  z.object({ kind: z.literal("voice"), name: s(80), shop: s(80), youtube: featureVideoLink, status: status.default("published") }),
   z.object({ kind: z.literal("screen"), title: s(60), device: z.enum(["pc", "tab", "mobile"]), status: imageStatus }),
 ]);
 
@@ -195,13 +203,18 @@ router.post("/", receive, async (req, res) => {
   if (needsImage && storage !== "cloudinary") {
     throw new ApiError(503, "Cloudinary must be configured on the server before uploading images.");
   }
-  if (body.kind === "video") {
+  if (body.kind === "gallery" && body.status === "published" && !(body.altText ?? "").trim()) {
+    throw new ApiError(400, "Add alt text before publishing a gallery image");
+  }
+  if (body.kind === "video" || body.kind === "voice") {
     const parsedVideo = parseFeatureVideoInput(body.youtube);
     doc.videoSource = parsedVideo.videoSource;
     doc.videoUrl = parsedVideo.videoUrl;
     doc.youtube = parsedVideo.youtube;
-    doc.text = (body.text ?? "").trim();
-    doc.steps = (body.steps ?? "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 6);
+    if (body.kind === "video") {
+      doc.text = (body.text ?? "").trim();
+      doc.steps = (body.steps ?? "").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 6);
+    }
   } else if (body.youtube) {
     doc.youtube = parseVideoUrl(body.youtube).externalId;
   }
@@ -443,7 +456,7 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
   const { id } = req.params;
   if (!isObjectId(id)) throw new ApiError(404, "Not found");
   const rawBody = { ...req.body };
-  for (const key of ["label", "status", "galleryType", "categoryId", "shop", "title", "name", "text", "youtube", "steps"]) {
+  for (const key of ["label", "status", "galleryType", "categoryId", "shop", "title", "altText", "name", "text", "youtube", "steps"]) {
     if (rawBody[key] === "") delete rawBody[key];
   }
   const changes = parseBody(
@@ -453,6 +466,7 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
       discardPending: z.union([z.boolean(), z.literal("true")]).optional(),
       label: s(100).optional(),
       title: s(100).optional(),
+      altText: z.string().trim().max(160).optional(),
       name: s(80).optional(),
       shop: s(80).optional(),
       text: z.string().trim().max(400).optional(),
@@ -467,12 +481,19 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
     throw new ApiError(400, "Choose a change to save");
   }
   await connectDb();
-  const original = await PortfolioItem.findById(id).select("kind status image pendingImage categoryId galleryType").lean();
+  const original = await PortfolioItem.findById(id).select("kind status altText image pendingImage categoryId galleryType").lean();
   if (!original) throw new ApiError(404, "Item not found");
 
   const isImageKind = IMAGE_KINDS.includes(original.kind);
   const isSlotKind = original.kind === "screen" || original.kind === "logo";
   if (changes.label && original.kind === "screen") throw new ApiError(400, "Screenshots use the name of their assigned screen");
+
+  if (original.kind === "gallery" && changes.status === "published" && original.status === "draft") {
+    const effectiveAlt = (changes.altText ?? original.altText ?? "").trim();
+    if (!effectiveAlt) {
+      throw new ApiError(400, "Add alt text before publishing this gallery image");
+    }
+  }
 
   const fields = {};
   const unsetFields = {};
@@ -499,6 +520,7 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
 
   if (isImageKind) {
     if (changes.label) fields[original.kind === "gallery" || original.kind === "website" ? "title" : "name"] = changes.label;
+    if (changes.altText !== undefined) fields.altText = changes.altText;
     if (changes.shop && original.kind === "website") fields.shop = changes.shop;
   } else if (original.kind === "video") {
     if (changes.title || changes.label) fields.title = changes.title ?? changes.label;
@@ -521,9 +543,11 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
     if (changes.text !== undefined) fields.text = changes.text;
     if (changes.rating !== undefined) fields.rating = changes.rating;
     if (changes.youtube) {
-      const parsedYt = parseVideoUrl(changes.youtube);
-      if (!parsedYt || parsedYt.source !== "youtube") throw new ApiError(400, "Use a YouTube link");
-      fields.youtube = parsedYt.externalId;
+      const parsedVideo = parseFeatureVideoInput(changes.youtube);
+      if (!parsedVideo) throw new ApiError(400, "Use a valid YouTube, Vimeo, or Cloudinary video URL");
+      fields.videoSource = parsedVideo.videoSource;
+      fields.videoUrl = parsedVideo.videoUrl;
+      fields.youtube = parsedVideo.youtube;
     }
   }
 
