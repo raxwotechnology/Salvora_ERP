@@ -8,6 +8,7 @@ import { listCategories } from "../lib/admin-data.js";
 import { slugify } from "../lib/media-utils.js";
 import { Category } from "../models/Category.js";
 import { Media } from "../models/Media.js";
+import { PortfolioItem } from "../models/PortfolioItem.js";
 
 const router = Router();
 
@@ -59,11 +60,15 @@ router.delete("/:id", async (req, res) => {
   await connectDb();
   const cat = await Category.findById(id);
   if (!cat) throw new ApiError(404, "Category not found");
-  const used = await Media.countDocuments({ categoryId: cat._id });
+  const [mediaUsed, portfolioUsed] = await Promise.all([
+    Media.countDocuments({ categoryId: cat._id }),
+    PortfolioItem.countDocuments({ categoryId: cat._id }),
+  ]);
+  const used = mediaUsed + portfolioUsed;
   if (used > 0) {
     throw new ApiError(
       409,
-      `${used} media item${used === 1 ? " uses" : "s use"} this category. Move them first.`,
+      `${used} item${used === 1 ? " uses" : "s use"} this category. Reassign them before deleting.`,
     );
   }
   await cat.deleteOne();

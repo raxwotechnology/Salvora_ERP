@@ -7,6 +7,8 @@ import { cleanupImage, cloudinaryStatus, imageContentType, uploadImage } from ".
 import { connectDb, hasDb } from "../lib/db.js";
 import { logActivity } from "../lib/activity.js";
 import { parseVideoUrl } from "../lib/media-utils.js";
+import { toCategoryDTO } from "../lib/dto.js";
+import { Category } from "../models/Category.js";
 import { PortfolioItem } from "../models/PortfolioItem.js";
 import { PortfolioContent } from "../models/PortfolioContent.js";
 
@@ -57,8 +59,16 @@ function parseFeatureVideoInput(input) {
   return null;
 }
 
-const toDTO = (d) => {
+function inferGalleryTypeFromCategory(cat) {
+  const hay = `${cat?.slug ?? ""} ${cat?.name ?? ""}`.toLowerCase();
+  return hay.includes("salon") || hay.includes("shop") ? "shop" : "system";
+}
+
+const toDTO = (d, opts = {}) => {
   const hasCloudinary = isCloudinaryUrl(d.image?.url);
+  const hasPending = isCloudinaryUrl(d.pendingImage?.url);
+  const catId = d.categoryId ? String(d.categoryId) : "";
+  const cat = catId && opts.categoryMap ? opts.categoryMap.get(catId) : null;
   return {
     status: d.status ?? "published",
     storage: hasCloudinary ? "cloudinary" : undefined,
@@ -69,7 +79,9 @@ const toDTO = (d) => {
     shop: d.shop,
     text: d.text,
     rating: d.rating,
-    galleryType: d.galleryType,
+    galleryType: d.galleryType ?? (cat ? inferGalleryTypeFromCategory(cat) : undefined),
+    categoryId: catId,
+    categoryName: cat?.name ?? "",
     device: d.device,
     youtube: d.youtube,
     videoUrl: d.videoUrl ?? (d.youtube ? `https://www.youtube.com/watch?v=${d.youtube}` : ""),
@@ -78,6 +90,13 @@ const toDTO = (d) => {
     displayOrder: d.displayOrder ?? 0,
     imageUrl: hasCloudinary ? d.image.url : "",
     imagePublicId: hasCloudinary ? (d.image?.publicId ?? "") : "",
+    ...(opts.admin
+      ? {
+          pendingImageUrl: hasPending ? d.pendingImage.url : "",
+          pendingImagePublicId: hasPending ? (d.pendingImage?.publicId ?? "") : "",
+          hasPendingReplacement: hasPending,
+        }
+      : {}),
   };
 };
 
@@ -86,11 +105,26 @@ export const publicRouter = Router();
 
 async function readPortfolio(admin = false) {
   await connectDb();
-  const [docs, stored] = await Promise.all([
+  const [docs, stored, cats] = await Promise.all([
     PortfolioItem.find(admin ? {} : visibleItems).select("-image.data").sort({ displayOrder: 1, createdAt: 1 }).lean(),
     PortfolioContent.findOne({ key: "main" }).lean(),
+    Category.find().sort({ displayOrder: 1 }).lean(),
   ]);
-  return { items: docs.map((doc) => toDTO(doc)), content: stored?.sections ?? {}, ...(admin ? { imageStorage: imageStorage() } : {}) };
+  const categoryMap = new Map(cats.map((c) => [String(c._id), c]));
+  const visibleCats = admin ? cats : cats.filter((c) => c.isVisible !== false);
+  const filteredDocs = admin
+    ? docs
+    : docs.filter((doc) => {
+        if (doc.kind !== "gallery" || !doc.categoryId) return true;
+        const linked = categoryMap.get(String(doc.categoryId));
+        return !linked || linked.isVisible !== false;
+      });
+  return {
+    items: filteredDocs.map((doc) => toDTO(doc, { admin, categoryMap })),
+    content: stored?.sections ?? {},
+    categories: visibleCats.map(toCategoryDTO),
+    ...(admin ? { imageStorage: imageStorage() } : {}),
+  };
 }
 
 publicRouter.get("/portfolio", async (req, res) => {
@@ -130,7 +164,13 @@ const featureVideoLink = z
 const schema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("client"), name: s(80), status: imageStatus }),
   z.object({ kind: z.literal("logo"), name: s(80), status: imageStatus }),
-  z.object({ kind: z.literal("gallery"), title: s(80), galleryType: z.enum(["system", "shop"]), status: imageStatus }),
+  z.object({
+    kind: z.literal("gallery"),
+    title: s(80),
+    galleryType: z.enum(["system", "shop"]).optional(),
+    categoryId: z.string().trim().optional(),
+    status: imageStatus,
+  }),
   z.object({ kind: z.literal("website"), title: s(80), shop: s(80), status: imageStatus }),
   z.object({ kind: z.literal("testimonial"), name: s(80), shop: s(80), rating: z.coerce.number().int().min(1).max(5), text: s(400), status: status.default("published") }),
   z.object({
@@ -167,6 +207,24 @@ router.post("/", receive, async (req, res) => {
   }
 
   await connectDb();
+  let categoryMap = new Map();
+  if (body.kind === "gallery") {
+    const allCats = await Category.find().lean();
+    categoryMap = new Map(allCats.map((c) => [String(c._id), c]));
+    if (body.categoryId) {
+      if (!isObjectId(body.categoryId) || !categoryMap.has(body.categoryId)) {
+        throw new ApiError(400, "Choose an existing category");
+      }
+      const chosen = categoryMap.get(body.categoryId);
+      doc.categoryId = chosen._id;
+      doc.galleryType = body.galleryType ?? inferGalleryTypeFromCategory(chosen);
+    } else {
+      doc.galleryType = body.galleryType ?? "system";
+      const match = allCats.find((c) => inferGalleryTypeFromCategory(c) === doc.galleryType);
+      if (match) doc.categoryId = match._id;
+      else delete doc.categoryId;
+    }
+  }
   const last = await PortfolioItem.findOne().sort({ displayOrder: -1 }).select("displayOrder").lean();
   doc.displayOrder = (last?.displayOrder ?? -1) + 1;
   if (needsImage) {
@@ -177,18 +235,43 @@ router.post("/", receive, async (req, res) => {
     : body.kind === "screen" ? { kind: "screen", title: body.title, device: body.device }
     : null;
   let saved;
-  let previous;
+  let cleanupPublicIds = [];
+  let activityAction = "portfolio-created";
   try {
     if (replacement) {
-      const existing = await PortfolioItem.findOne(replacement).select("_id").lean();
-      const id = existing?._id ?? createHash("sha256").update(JSON.stringify(replacement)).digest("hex").slice(0, 24);
-      const { status: initialStatus, ...fields } = doc;
-      previous = await PortfolioItem.findOneAndUpdate(
-        { _id: id },
-        { $set: fields, $setOnInsert: { status: initialStatus } },
-        { upsert: true, runValidators: true },
-      ).select("image.publicId status").lean();
-      saved = { ...doc, _id: id, status: previous ? previous.status ?? "published" : initialStatus };
+      const existing = await PortfolioItem.findOne(replacement)
+        .select("_id status image pendingImage displayOrder")
+        .lean();
+      if (existing && existing.status !== "draft" && body.status === "draft") {
+        // Keep the published image live; stage the draft replacement in pendingImage until explicit Publish.
+        saved = await PortfolioItem.findByIdAndUpdate(
+          existing._id,
+          { $set: { pendingImage: doc.image, ...(body.name ? { name: body.name } : {}) } },
+          { new: true, runValidators: true },
+        ).select("-image.data").lean();
+        if (existing.pendingImage?.publicId && existing.pendingImage.publicId !== doc.image.publicId) {
+          cleanupPublicIds.push(existing.pendingImage.publicId);
+        }
+        activityAction = "portfolio-draft-replacement-saved";
+      } else {
+        const id = existing?._id ?? createHash("sha256").update(JSON.stringify(replacement)).digest("hex").slice(0, 24);
+        const updateDoc = {
+          $set: { ...doc, status: body.status },
+          $unset: { pendingImage: "" },
+        };
+        if (existing) delete updateDoc.$set.displayOrder;
+        saved = await PortfolioItem.findOneAndUpdate(
+          { _id: id },
+          updateDoc,
+          { upsert: true, new: true, runValidators: true },
+        ).select("-image.data").lean();
+        if (existing?.image?.publicId && existing.image.publicId !== doc.image.publicId) {
+          cleanupPublicIds.push(existing.image.publicId);
+        }
+        if (existing?.pendingImage?.publicId && existing.pendingImage.publicId !== doc.image.publicId) {
+          cleanupPublicIds.push(existing.pendingImage.publicId);
+        }
+      }
     } else {
       saved = (await PortfolioItem.create(doc)).toObject();
     }
@@ -196,9 +279,12 @@ router.post("/", receive, async (req, res) => {
     await cleanupImage(doc.image?.publicId);
     throw error;
   }
-  const cleanupFailed = !(await cleanupImage(previous?.image?.publicId));
-  await logActivity(req.admin.email, "portfolio-created", "portfolio", String(saved._id), `${body.kind}: ${body.title ?? body.name}`);
-  res.status(201).json({ item: toDTO(saved), cleanupFailed });
+  let cleanupFailed = false;
+  for (const pid of cleanupPublicIds) {
+    if (!(await cleanupImage(pid))) cleanupFailed = true;
+  }
+  await logActivity(req.admin.email, activityAction, "portfolio", String(saved._id), `${body.kind}: ${body.title ?? body.name}`);
+  res.status(201).json({ item: toDTO(saved, { admin: true, categoryMap }), cleanupFailed });
 });
 
 // ---- editable text sections (prices, plans, stats, ...). Shapes are checked so a bad save cannot break the page.
@@ -357,13 +443,14 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
   const { id } = req.params;
   if (!isObjectId(id)) throw new ApiError(404, "Not found");
   const rawBody = { ...req.body };
-  for (const key of ["label", "status", "galleryType", "shop", "title", "name", "text", "youtube", "steps"]) {
+  for (const key of ["label", "status", "galleryType", "categoryId", "shop", "title", "name", "text", "youtube", "steps"]) {
     if (rawBody[key] === "") delete rawBody[key];
   }
   const changes = parseBody(
     { body: rawBody },
     z.object({
       status: status.optional(),
+      discardPending: z.union([z.boolean(), z.literal("true")]).optional(),
       label: s(100).optional(),
       title: s(100).optional(),
       name: s(80).optional(),
@@ -371,6 +458,7 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
       text: z.string().trim().max(400).optional(),
       rating: z.coerce.number().int().min(1).max(5).optional(),
       galleryType: z.enum(["system", "shop"]).optional(),
+      categoryId: z.string().trim().nullable().optional(),
       youtube: z.string().trim().max(400).optional(),
       steps: z.union([z.string().max(800), z.array(z.string().trim().max(200)).max(6)]).optional(),
     }),
@@ -379,18 +467,38 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
     throw new ApiError(400, "Choose a change to save");
   }
   await connectDb();
-  const original = await PortfolioItem.findById(id).select("kind image.publicId").lean();
+  const original = await PortfolioItem.findById(id).select("kind status image pendingImage categoryId galleryType").lean();
   if (!original) throw new ApiError(404, "Item not found");
 
   const isImageKind = IMAGE_KINDS.includes(original.kind);
+  const isSlotKind = original.kind === "screen" || original.kind === "logo";
   if (changes.label && original.kind === "screen") throw new ApiError(400, "Screenshots use the name of their assigned screen");
 
   const fields = {};
-  if (changes.status) fields.status = changes.status;
+  const unsetFields = {};
+  const cleanupPublicIds = [];
+  let categoryMap = new Map();
+
+  if (original.kind === "gallery") {
+    const allCats = await Category.find().lean();
+    categoryMap = new Map(allCats.map((c) => [String(c._id), c]));
+    if (changes.categoryId !== undefined) {
+      if (changes.categoryId === null) {
+        fields.categoryId = null;
+      } else {
+        if (!isObjectId(changes.categoryId) || !categoryMap.has(changes.categoryId)) {
+          throw new ApiError(400, "Choose an existing category");
+        }
+        const chosen = categoryMap.get(changes.categoryId);
+        fields.categoryId = chosen._id;
+        if (!changes.galleryType) fields.galleryType = inferGalleryTypeFromCategory(chosen);
+      }
+    }
+    if (changes.galleryType) fields.galleryType = changes.galleryType;
+  }
 
   if (isImageKind) {
     if (changes.label) fields[original.kind === "gallery" || original.kind === "website" ? "title" : "name"] = changes.label;
-    if (changes.galleryType && original.kind === "gallery") fields.galleryType = changes.galleryType;
     if (changes.shop && original.kind === "website") fields.shop = changes.shop;
   } else if (original.kind === "video") {
     if (changes.title || changes.label) fields.title = changes.title ?? changes.label;
@@ -420,6 +528,9 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
   }
 
   let uploaded = null;
+  let stagedAsDraft = false;
+  let promotedPending = false;
+
   if (req.file) {
     if (!isImageKind) throw new ApiError(400, "This item does not accept image uploads");
     if (!imageContentType(req.file.buffer)) throw new ApiError(400, "Choose a JPG, PNG or WebP image");
@@ -427,12 +538,47 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
       throw new ApiError(503, "Cloudinary must be configured on the server before uploading images.");
     }
     uploaded = await uploadImage(req.file.buffer, req.file.originalname);
-    fields.image = uploaded;
+    if (isSlotKind && original.status !== "draft" && changes.status === "draft") {
+      // Save draft replacement separately without touching the live published image.
+      fields.pendingImage = uploaded;
+      stagedAsDraft = true;
+      if (original.pendingImage?.publicId && original.pendingImage.publicId !== uploaded.publicId) {
+        cleanupPublicIds.push(original.pendingImage.publicId);
+      }
+    } else {
+      fields.image = uploaded;
+      unsetFields.pendingImage = "";
+      if (changes.status) fields.status = changes.status;
+      if (original.image?.publicId && original.image.publicId !== uploaded.publicId) {
+        cleanupPublicIds.push(original.image.publicId);
+      }
+      if (original.pendingImage?.publicId && original.pendingImage.publicId !== uploaded.publicId) {
+        cleanupPublicIds.push(original.pendingImage.publicId);
+      }
+    }
+  } else if (changes.discardPending) {
+    unsetFields.pendingImage = "";
+    if (original.pendingImage?.publicId) cleanupPublicIds.push(original.pendingImage.publicId);
+  } else if (changes.status === "published" && original.pendingImage?.url) {
+    // Explicit Publish promotes the pending draft replacement to the live public image.
+    fields.image = original.pendingImage;
+    fields.status = "published";
+    unsetFields.pendingImage = "";
+    promotedPending = true;
+    if (original.image?.publicId && original.image.publicId !== original.pendingImage.publicId) {
+      cleanupPublicIds.push(original.image.publicId);
+    }
+  } else if (changes.status) {
+    fields.status = changes.status;
   }
+
+  const updateOp = {};
+  if (Object.keys(fields).length > 0) updateOp.$set = fields;
+  if (Object.keys(unsetFields).length > 0) updateOp.$unset = unsetFields;
 
   let doc;
   try {
-    doc = await PortfolioItem.findByIdAndUpdate(id, { $set: fields }, { new: true, runValidators: true })
+    doc = await PortfolioItem.findByIdAndUpdate(id, updateOp, { new: true, runValidators: true })
       .select("-image.data").lean();
   } catch (error) {
     await cleanupImage(uploaded?.publicId);
@@ -444,27 +590,45 @@ router.patch("/:id", receiveIfMultipart, async (req, res) => {
   }
 
   let cleanupFailed = false;
-  if (uploaded && original.image?.publicId && original.image.publicId !== uploaded.publicId) {
-    cleanupFailed = !(await cleanupImage(original.image.publicId));
+  for (const pid of cleanupPublicIds) {
+    if (!(await cleanupImage(pid))) cleanupFailed = true;
   }
-  const action = uploaded
-    ? "portfolio-image-replaced"
-    : changes.status === "published"
+  const action = stagedAsDraft
+    ? "portfolio-draft-replacement-saved"
+    : promotedPending
       ? "portfolio-published"
-      : changes.status === "draft"
-        ? "portfolio-unpublished"
-        : "portfolio-item-updated";
-  const detail = uploaded ? "Image replaced" : (changes.status ?? "Item updated");
+      : uploaded
+        ? "portfolio-image-replaced"
+        : changes.discardPending
+          ? "portfolio-draft-discarded"
+          : changes.status === "published"
+            ? "portfolio-published"
+            : changes.status === "draft"
+              ? "portfolio-unpublished"
+              : "portfolio-item-updated";
+  const detail = stagedAsDraft
+    ? "Draft replacement saved"
+    : promotedPending
+      ? "Pending replacement published"
+      : uploaded
+        ? "Image replaced"
+        : changes.discardPending
+          ? "Draft replacement discarded"
+          : (changes.status ?? "Item updated");
   await logActivity(req.admin.email, action, "portfolio", id, detail);
-  res.json({ item: toDTO(doc), cleanupFailed });
+  res.json({ item: toDTO(doc, { admin: true, categoryMap }), cleanupFailed });
 });
 
 router.delete("/:id", async (req, res) => {
   if (!isObjectId(req.params.id)) throw new ApiError(404, "Not found");
   await connectDb();
-  const doc = await PortfolioItem.findByIdAndDelete(req.params.id).select("kind title name image.publicId").lean();
+  const doc = await PortfolioItem.findByIdAndDelete(req.params.id)
+    .select("kind title name image.publicId pendingImage.publicId")
+    .lean();
   if (!doc) throw new ApiError(404, "Not found");
-  const cleanupFailed = !(await cleanupImage(doc.image?.publicId));
+  let cleanupFailed = false;
+  if (doc.image?.publicId && !(await cleanupImage(doc.image.publicId))) cleanupFailed = true;
+  if (doc.pendingImage?.publicId && !(await cleanupImage(doc.pendingImage.publicId))) cleanupFailed = true;
   await logActivity(req.admin.email, "portfolio-deleted", "portfolio", req.params.id, `${doc.kind}: ${doc.title ?? doc.name}`);
   res.json({ ok: true, cleanupFailed });
 });

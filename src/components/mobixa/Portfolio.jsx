@@ -7,7 +7,7 @@ import {
 } from './portfolioData';
 import { Icon } from './Icon';
 import { CustomDatePicker, CustomSelect, CustomTimePicker } from './FormControls';
-import { PortfolioProvider, cloudinaryUrl, useBrand, useKind, useSection, useShotSrcs } from './adminTools';
+import { PortfolioProvider, cloudinaryUrl, useBrand, useKind, useSection, useShotInfo } from './adminTools';
 import { embedUrl, parseVideoUrl } from '@/lib/media-utils';
 
 const EASE = [0.22, 1, 0.36, 1];
@@ -122,20 +122,26 @@ function Video({ file, youtube, videoUrl, videoSource, label, className = '' }) 
 }
 
 function Laptop({ shot, label }) {
-  const srcs = useShotSrcs(shot, 'pc');
+  const { srcs, draftBadge } = useShotInfo(shot, 'pc');
   return (
-    <LaptopFrame>
-      <Img key={shot + 'pc'} srcs={srcs} label={label} className="block aspect-[1500/684] w-full object-contain" />
-    </LaptopFrame>
+    <div className="relative" data-shot-slot={shot} data-shot-device="pc">
+      {draftBadge && <span className="absolute right-2 top-2 z-20 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white shadow">{draftBadge}</span>}
+      <LaptopFrame>
+        <Img key={shot + 'pc'} srcs={srcs} label={label} className="block aspect-[1500/684] w-full object-contain" />
+      </LaptopFrame>
+    </div>
   );
 }
 
 function Tablet({ shot, label }) {
-  const srcs = useShotSrcs(shot, 'tab');
+  const { srcs, draftBadge } = useShotInfo(shot, 'tab');
   return (
-    <TabletFrame>
-      <Img key={shot + 'tab'} srcs={srcs} label={label} className="block aspect-[4/3] w-full object-contain" />
-    </TabletFrame>
+    <div className="relative" data-shot-slot={shot} data-shot-device="tab">
+      {draftBadge && <span className="absolute right-2 top-2 z-20 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white shadow">{draftBadge}</span>}
+      <TabletFrame>
+        <Img key={shot + 'tab'} srcs={srcs} label={label} className="block aspect-[4/3] w-full object-contain" />
+      </TabletFrame>
+    </div>
   );
 }
 
@@ -157,12 +163,15 @@ function BrandLogo({ src, name, className = '' }) {
   return <img src={validSrc} alt={name} onError={() => setFailed(true)} className={className} />;
 }
 
-function Phone({ shot, label, className = 'w-52 max-w-full' }) {
-  const srcs = useShotSrcs(shot, 'mobile');
+function Phone({ shot, fallbackShot, label, className = 'w-52 max-w-full' }) {
+  const { srcs, draftBadge } = useShotInfo(shot, 'mobile', fallbackShot);
   return (
-    <PhoneFrame className={className}>
-      <Img key={shot + 'mobile'} srcs={srcs} label={label} className="block h-full w-full object-contain" />
-    </PhoneFrame>
+    <div className={`relative ${className}`} data-shot-slot={shot} data-shot-device="mobile">
+      {draftBadge && <span className="absolute right-1 top-1 z-20 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white shadow">{draftBadge}</span>}
+      <PhoneFrame className="w-full">
+        <Img key={shot + 'mobile'} srcs={srcs} label={label} className="block h-full w-full object-contain" />
+      </PhoneFrame>
+    </div>
   );
 }
 
@@ -335,7 +344,7 @@ function Hero() {
         <motion.div initial={{ opacity: 0, scale: 0.9, y: 40 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ duration: 1, delay: 0.3, ease: EASE }} className="relative grid grid-cols-[minmax(0,1fr)_21%] items-end gap-2 pb-8 md:pb-10 lg:gap-3">
           <div className="min-w-0 animate-float motion-reduce:animate-none"><Laptop shot="hero-dashboard" label="Admin dashboard (PC)" /></div>
           <div className="min-w-0">
-            <div className="animate-float [animation-delay:-3s] motion-reduce:animate-none"><Phone shot="hero-dashboard" label="Admin dashboard (Mobile)" className="w-full" /></div>
+            <div className="animate-float [animation-delay:-3s] motion-reduce:animate-none"><Phone shot="hero-customer" fallbackShot="hero-dashboard" label="Customer booking (Mobile)" className="w-full" /></div>
           </div>
         </motion.div>
         </motion.div>

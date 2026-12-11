@@ -4,7 +4,7 @@ import { useApi } from "@/hooks/useApi";
 
 export default function PreviewPage() {
   const { data } = useApi("/api/admin/portfolio");
-  const draftCount = (data?.items ?? []).filter((item) => item.status === "draft").length;
+  const draftCount = (data?.items ?? []).filter((item) => item.status === "draft" || item.hasPendingReplacement).length;
 
   return (
     <div className="space-y-4">

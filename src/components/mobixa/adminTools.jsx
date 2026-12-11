@@ -51,12 +51,13 @@ export function cloudinaryUrl(url, width) {
 }
 
 // Content the admin added from this page lives in the database.
-const Ctx = createContext({ items: [], content: {}, loaded: false, reload: () => {} });
+const Ctx = createContext({ items: [], content: {}, categories: [], isPreview: false, loaded: false, reload: () => {} });
 export const usePortfolio = () => useContext(Ctx);
 
 export function PortfolioProvider({ children, admin = false }) {
   const [items, setItems] = useState([]);
   const [content, setContent] = useState({});
+  const [categories, setCategories] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [imageStorage, setImageStorage] = useState("");
@@ -64,7 +65,12 @@ export function PortfolioProvider({ children, admin = false }) {
   const reload = useCallback(() => {
     setLoadError("");
     return api(admin ? '/api/admin/portfolio' : '/api/portfolio')
-      .then((d) => { setItems(d.items ?? []); setContent(d.content ?? {}); setImageStorage(d.imageStorage ?? ""); })
+      .then((d) => {
+        setItems(d.items ?? []);
+        setContent(d.content ?? {});
+        setCategories(d.categories ?? []);
+        setImageStorage(d.imageStorage ?? "");
+      })
       .catch((error) => setLoadError(errMsg(error)))
       .finally(() => setLoaded(true));
   }, [admin]);
@@ -73,25 +79,64 @@ export function PortfolioProvider({ children, admin = false }) {
     reload();
   }, [reload]);
 
-  return <Ctx.Provider value={{ items, content, loaded, loadError, imageStorage, reload }}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ items, content, categories, isPreview: admin, loaded, loadError, imageStorage, reload }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const useKind = (kind) => usePortfolio().items.filter((i) => i.kind === kind);
 /** Admin-edited version of a section, or the built-in default when none was saved. */
 export const useSection = (name, fallback) => usePortfolio().content[name] ?? fallback;
 export function useBrand() {
-  const { content, items } = usePortfolio();
+  const { content, items, isPreview } = usePortfolio();
   const logo = items.find((item) => item.kind === 'logo');
-  return { ...BRAND, ...content.brand, icon: cloudinaryUrl(logo?.imageUrl) };
+  const activeUrl = isPreview && logo?.pendingImageUrl ? logo.pendingImageUrl : logo?.imageUrl;
+  return {
+    ...BRAND,
+    ...content.brand,
+    icon: cloudinaryUrl(activeUrl),
+    logoDraftBadge: isPreview
+      ? logo?.pendingImageUrl
+        ? 'Draft replacement'
+        : logo?.status === 'draft'
+          ? 'Draft'
+          : ''
+      : '',
+  };
 }
-/** Image sources for one screenshot from saved Cloudinary records only. */
+/** Image sources and preview badge for one screenshot slot from saved Cloudinary records only. */
+export function useShotInfo(shot, device, fallbackShot) {
+  const { items, isPreview } = usePortfolio();
+  const up =
+    items.find((i) => i.kind === 'screen' && i.title === shot && i.device === device) ??
+    (fallbackShot ? items.find((i) => i.kind === 'screen' && i.title === fallbackShot && i.device === device) : null);
+  const rawUrl = isPreview && up?.pendingImageUrl ? up.pendingImageUrl : up?.imageUrl;
+  const url = cloudinaryUrl(rawUrl);
+  const draftBadge = isPreview
+    ? up?.pendingImageUrl
+      ? 'Draft replacement'
+      : up?.status === 'draft'
+        ? 'Draft'
+        : ''
+    : '';
+  return { srcs: url ? [url] : [], draftBadge };
+}
 export function useShotSrcs(shot, device) {
-  const up = usePortfolio().items.find((i) => i.kind === 'screen' && i.title === shot && i.device === device);
-  const url = cloudinaryUrl(up?.imageUrl);
-  return url ? [url] : [];
+  return useShotInfo(shot, device).srcs;
 }
 
-const HERO_SCREENS = [['hero-dashboard', 'Hero — admin dashboard'], ['hero-customer', 'Hero — customer booking']];
+const HERO_SCREENS = [
+  ['hero-dashboard', 'Hero — admin dashboard (PC)'],
+  ['hero-customer', 'Hero — customer booking (Mobile)'],
+];
+const ALL_DEVICES = [['pc', 'PC'], ['tab', 'Tablet'], ['mobile', 'Mobile']];
+function devicesForShot(shot) {
+  if (shot === 'hero-dashboard') return [['pc', 'PC (Hero Laptop)']];
+  if (shot === 'hero-customer') return [['mobile', 'Mobile (Hero Phone)']];
+  return ALL_DEVICES;
+}
 
 const FILE = ['file', 'Image (JPG, PNG or WebP, max 2 MB)', 'file'];
 export const KINDS = {
@@ -128,7 +173,7 @@ export const KINDS = {
 const box = 'field mt-1';
 
 export function Manager({ kind, onClose, inline = false }) {
-  const { reload, content, imageStorage } = usePortfolio();
+  const { reload, content, categories, imageStorage } = usePortfolio();
   const list = useKind(kind);
   const cfg = KINDS[kind];
   const shots = new Map([
@@ -143,11 +188,17 @@ export function Manager({ kind, onClose, inline = false }) {
     : RAXWO.websites;
   const websiteOptions = websiteList.map((w) => [w.id || w.name, w.name]);
   const websiteNames = new Map(websiteOptions);
+  const categoryOptions = [['', 'Auto-match from filter'], ...categories.map((c) => [c.id, c.name])];
+  const [selectedShot, setSelectedShot] = useState(shotOptions[0]?.[0] ?? 'hero-dashboard');
+  const [selectedDevice, setSelectedDevice] = useState(() => devicesForShot(shotOptions[0]?.[0] ?? 'hero-dashboard')[0][0]);
+  const allowedDevices = devicesForShot(selectedShot);
   const fields = kind === 'screen'
-    ? [['title', 'Screen', 'select', shotOptions], ...cfg.fields.slice(1)]
+    ? [['title', 'Screen', 'select', shotOptions], ['device', 'Device', 'select', allowedDevices], FILE]
     : kind === 'website'
       ? [['shop', 'Company website', 'select', websiteOptions], ...cfg.fields.slice(1)]
-      : cfg.fields;
+      : kind === 'gallery' && categories.length > 0
+        ? [cfg.fields[0], cfg.fields[1], ['categoryId', 'Managed category (from Categories)', 'select', categoryOptions], cfg.fields[2]]
+        : cfg.fields;
   const [busy, setBusy] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(null);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -157,8 +208,6 @@ export function Manager({ kind, onClose, inline = false }) {
   const [notice, setNotice] = useState('');
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState('');
-  const [selectedShot, setSelectedShot] = useState(shotOptions[0]?.[0] ?? 'hero-dashboard');
-  const [selectedDevice, setSelectedDevice] = useState('pc');
   const [editing, setEditing] = useState(null);
   const [editPreview, setEditPreview] = useState('');
   const createFileRef = useRef(null);
@@ -172,9 +221,17 @@ export function Manager({ kind, onClose, inline = false }) {
     setOrderedList(list);
   }, [list]);
 
+  useEffect(() => {
+    if (kind !== 'screen') return;
+    const valid = devicesForShot(selectedShot);
+    if (!valid.some(([d]) => d === selectedDevice)) {
+      setSelectedDevice(valid[0][0]);
+    }
+  }, [kind, selectedShot, selectedDevice]);
+
   const filteredList = orderedList.filter((it) => {
     if (statusFilter === 'published') return it.status !== 'draft';
-    if (statusFilter === 'draft') return it.status === 'draft';
+    if (statusFilter === 'draft') return it.status === 'draft' || Boolean(it.hasPendingReplacement);
     return true;
   });
 
@@ -247,11 +304,14 @@ export function Manager({ kind, onClose, inline = false }) {
       initialLabel: label,
       galleryType: item.galleryType ?? 'system',
       initialGalleryType: item.galleryType ?? 'system',
+      categoryId: item.categoryId ?? '',
+      initialCategoryId: item.categoryId ?? '',
       shop: item.shop ?? websiteOptions[0]?.[0] ?? '',
       initialShop: item.shop ?? '',
       text: item.text ?? '',
       youtube: item.videoUrl || (item.youtube ? `https://www.youtube.com/watch?v=${item.youtube}` : ''),
       steps: (item.steps ?? []).join('\n'),
+      replaceStatus: item.kind === 'screen' || item.kind === 'logo' ? 'draft' : 'published',
       file: null,
     });
   }
@@ -316,9 +376,11 @@ export function Manager({ kind, onClose, inline = false }) {
       }
       clearCreateFile();
       const message = isImage
-        ? data.item.status === 'draft'
-          ? 'Draft saved to Cloudinary. Publish it when ready.'
-          : 'Saved to Cloudinary and published.'
+        ? data.item.hasPendingReplacement
+          ? 'Draft replacement saved to Cloudinary. The current live image stays public until you click Publish draft replacement.'
+          : data.item.status === 'draft'
+            ? 'Draft saved to Cloudinary. Publish it when ready.'
+            : 'Saved to Cloudinary and published.'
         : data.item.status === 'draft'
           ? 'Saved as draft.'
           : 'Saved and published.';
@@ -344,6 +406,7 @@ export function Manager({ kind, onClose, inline = false }) {
         body.set('file', changes.file);
         if (changes.label && item.kind !== 'screen') body.set('label', changes.label);
         if (changes.galleryType) body.set('galleryType', changes.galleryType);
+        if (changes.categoryId !== undefined) body.set('categoryId', changes.categoryId);
         if (changes.shop) body.set('shop', changes.shop);
         if (changes.status) body.set('status', changes.status);
         data = await sendFormWithProgress(`/api/admin/portfolio/${item.id}`, 'PATCH', body, setUploadProgress);
@@ -353,10 +416,14 @@ export function Manager({ kind, onClose, inline = false }) {
       const updated = data.item;
       cancelEdit();
       const message = changes.file
-        ? 'Replacement image saved to Cloudinary.'
-        : changes.status
-          ? (updated.status === 'published' ? 'Published to the site.' : 'Moved to drafts.')
-          : 'Changes saved.';
+        ? updated.hasPendingReplacement
+          ? 'Draft replacement saved to Cloudinary. Live image stays unchanged until published.'
+          : 'Replacement image saved to Cloudinary.'
+        : changes.discardPending
+          ? 'Pending draft replacement discarded.'
+          : changes.status
+            ? (updated.status === 'published' ? 'Published to the site.' : 'Moved to drafts.')
+            : 'Changes saved.';
       setNotice(data.cleanupFailed ? `${message} The previous Cloudinary file still needs cleanup.` : message);
       await reload();
     } catch (err) {
@@ -540,12 +607,13 @@ export function Manager({ kind, onClose, inline = false }) {
                 const savedUrl = cloudinaryUrl(it.imageUrl);
                 const isEditingItem = editing?.id === it.id;
                 const metaLabel = it.kind === 'gallery'
-                  ? (it.galleryType === 'shop' ? 'In-Salon Photos' : 'System Screenshots')
+                  ? `${it.galleryType === 'shop' ? 'In-Salon Photos' : 'System Screenshots'}${it.categoryName ? ` · ${it.categoryName}` : ''}`
                   : it.kind === 'website'
                     ? (websiteNames.get(it.shop) || it.shop)
                     : it.videoSource
                       ? it.videoSource.toUpperCase()
                       : '';
+                const pendingUrl = cloudinaryUrl(it.pendingImageUrl);
                 return (
                   <div className="rounded-lg border border-stone-200 bg-white px-3 py-3 text-sm">
                     <div className="flex items-center gap-3">
@@ -559,17 +627,30 @@ export function Manager({ kind, onClose, inline = false }) {
                           Empty
                         </div>
                       ) : null}
+                      {pendingUrl && (
+                        <a href={pendingUrl} target="_blank" rel="noreferrer" aria-label={`Open pending replacement for ${label}`} className="relative">
+                          <img src={pendingUrl} alt={`Pending ${label}`} className="h-12 w-16 rounded border-2 border-amber-400 bg-amber-50 object-contain" />
+                          <span className="absolute -right-1 -top-1 rounded bg-amber-500 px-1 text-[9px] font-bold uppercase text-white">Draft</span>
+                        </a>
+                      )}
                       <div className="min-w-0 flex-1">
                         <p className="break-words font-semibold">{label}{it.device ? ` · ${it.device}` : ''}</p>
                         <p className="mt-1 text-xs font-medium text-stone-600">
                           {it.status === 'draft' ? 'Draft' : 'Published'}
+                          {pendingUrl ? ' · Pending draft replacement' : ''}
                           {metaLabel ? ` · ${metaLabel}` : ''}
                           {isImage ? ` · ${savedUrl ? 'Cloudinary' : 'No image'}` : ''}
                         </p>
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                      {supportsStatus && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
+                      {pendingUrl && (
+                        <>
+                          <button type="button" disabled={busy} onClick={() => update(it, { status: 'published' })} className="font-semibold text-forest-700 hover:underline">Publish draft replacement</button>
+                          <button type="button" disabled={busy} onClick={() => update(it, { discardPending: true })} className="font-semibold text-amber-800 hover:underline">Discard draft</button>
+                        </>
+                      )}
+                      {supportsStatus && !pendingUrl && <button type="button" disabled={busy} onClick={() => update(it, { status: it.status === 'draft' ? 'published' : 'draft' })} className="font-semibold text-forest-700 hover:underline">{it.status === 'draft' ? 'Publish' : 'Unpublish'}</button>}
                       {(isImage || isVideo) && <button type="button" disabled={busy} onClick={() => startEdit(it, label)} className="font-semibold text-stone-700 hover:underline">{it.kind === 'screen' ? 'Replace image' : isVideo ? 'Edit video' : 'Edit / Replace image'}</button>}
                       {orderedList.length > 1 && (
                         <>
@@ -622,16 +703,18 @@ export function Manager({ kind, onClose, inline = false }) {
                           const trimmedLabel = editing.label.trim();
                           const labelChanged = it.kind !== 'screen' && trimmedLabel && trimmedLabel !== editing.initialLabel;
                           const galleryTypeChanged = it.kind === 'gallery' && editing.galleryType !== editing.initialGalleryType;
+                          const categoryChanged = it.kind === 'gallery' && editing.categoryId !== editing.initialCategoryId;
                           const shopChanged = it.kind === 'website' && editing.shop !== editing.initialShop;
-                          if (!editing.file && !labelChanged && !galleryTypeChanged && !shopChanged) {
+                          if (!editing.file && !labelChanged && !galleryTypeChanged && !categoryChanged && !shopChanged) {
                             setError('Choose a replacement image or update a field before saving.');
                             return;
                           }
                           update(it, {
                             ...(labelChanged ? { label: trimmedLabel } : {}),
                             ...(galleryTypeChanged ? { galleryType: editing.galleryType } : {}),
+                            ...(categoryChanged ? { categoryId: editing.categoryId || null } : {}),
                             ...(shopChanged ? { shop: editing.shop } : {}),
-                            ...(editing.file ? { file: editing.file } : {}),
+                            ...(editing.file ? { file: editing.file, ...((it.kind === 'screen' || it.kind === 'logo') ? { status: editing.replaceStatus } : {}) } : {}),
                           });
                         }}
                       >
@@ -646,11 +729,31 @@ export function Manager({ kind, onClose, inline = false }) {
                           )}
                         </div>
                         {it.kind === 'gallery' && (
+                          <>
+                            <label className="block font-semibold">
+                              Gallery filter
+                              <select className={box} value={editing.galleryType} onChange={(e) => setEditing((prev) => ({ ...prev, galleryType: e.target.value }))}>
+                                <option value="system">System Screenshots</option>
+                                <option value="shop">In-Salon Photos</option>
+                              </select>
+                            </label>
+                            {categories.length > 0 && (
+                              <label className="block font-semibold">
+                                Managed category
+                                <select className={box} value={editing.categoryId} onChange={(e) => setEditing((prev) => ({ ...prev, categoryId: e.target.value }))}>
+                                  <option value="">None / Unassigned</option>
+                                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                </select>
+                              </label>
+                            )}
+                          </>
+                        )}
+                        {(it.kind === 'screen' || it.kind === 'logo') && it.status !== 'draft' && (
                           <label className="block font-semibold">
-                            Category
-                            <select className={box} value={editing.galleryType} onChange={(e) => setEditing((prev) => ({ ...prev, galleryType: e.target.value }))}>
-                              <option value="system">System Screenshots</option>
-                              <option value="shop">In-Salon Photos</option>
+                            Replacement mode
+                            <select className={box} value={editing.replaceStatus} onChange={(e) => setEditing((prev) => ({ ...prev, replaceStatus: e.target.value }))}>
+                              <option value="draft">Save as draft (keep current image public until published)</option>
+                              <option value="published">Publish immediately</option>
                             </select>
                           </label>
                         )}
