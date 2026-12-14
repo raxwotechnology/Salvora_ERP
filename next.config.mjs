@@ -1,6 +1,9 @@
 const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["express", "mongoose", "multer"],
+  experimental: {
+    turbopackPluginRuntimeStrategy: "workerThreads",
+  },
   async rewrites() {
     return [
       { source: "/robots.txt", destination: "/api/robots.txt" },
