@@ -255,13 +255,13 @@ function Header() {
   const onLight = scrolled;
   return (
     <header className="fixed inset-x-0 top-0 z-50 bg-transparent">
-      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#4ADE80] to-[#166534]" />
+      <motion.div style={{ scaleX: progress }} className="absolute inset-x-0 top-0 h-[3px] origin-left bg-gradient-to-r from-[#39BEB0] to-[#00877E]" />
 
       <div className={`${WRAP} flex h-[68px] items-center justify-between`}>
         <div
           className={`flex h-14 w-full items-center justify-between gap-2 rounded-full border bg-transparent px-3 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300 ${
             onLight
-              ? 'border-emerald-950/15 shadow-[0_8px_24px_rgba(6,78,59,0.06),inset_0_1px_0_rgba(255,255,255,0.7)]'
+              ? 'border-[#0A3D36]/15 shadow-[0_8px_24px_rgba(10,61,54,0.06),inset_0_1px_0_rgba(255,255,255,0.75)]'
               : 'border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]'
           }`}
         >
@@ -282,10 +282,10 @@ function Header() {
   className={`relative isolate rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
         active === id
           ? onLight
-            ? 'text-emerald-950'
+            ? 'text-[#0A3D36]'
             : 'text-white'
           : onLight
-            ? 'text-emerald-950/85 hover:bg-emerald-950/5 hover:text-emerald-950'
+            ? 'text-[#0A3D36]/85 hover:bg-[#00877E]/8 hover:text-[#0A3D36]'
             : 'text-white/90 hover:bg-white/10 hover:text-white'
   }`}
 >
@@ -295,7 +295,7 @@ function Header() {
   style={{ borderRadius: 9999 }}
   className={`absolute inset-0 -z-10 rounded-full border transition-colors ${
     onLight
-      ? 'border-emerald-900/20 bg-emerald-900/10'
+      ? 'border-[#00877E]/25 bg-[#00877E]/12'
       : 'border-white/35 bg-white/15'
   }`}
   transition={{ type: 'spring', stiffness: 400, damping: 32 }}
@@ -306,11 +306,11 @@ function Header() {
   ))}
 </nav>
         <div className="flex items-center gap-2">
-         <a href="#contact" className={`hidden rounded-full px-5 py-2.5 text-sm font-bold transition sm:inline-block ${onLight ? 'bg-gradient-to-r from-[#15803D] via-[#146C39] to-[#14532D] text-white hover:brightness-95' : 'bg-white text-[#146C39] hover:bg-[#F0FDF4]'}`}>
+         <a href="#contact" className={`hidden rounded-full px-5 py-2.5 text-sm font-bold transition sm:inline-block ${onLight ? 'bg-gradient-to-r from-[#009990] via-[#00877E] to-[#006B64] text-white hover:brightness-95' : 'bg-white text-[#007A72] hover:bg-[#F2FBF9]'}`}>
             Book a demo
           </a>
           <button type="button" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}
-            className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl transition-colors xl:hidden ${onLight ? 'text-emerald-950 hover:bg-emerald-950/5' : 'text-white hover:bg-white/10'}`}>
+            className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl transition-colors xl:hidden ${onLight ? 'text-[#0A3D36] hover:bg-[#00877E]/10' : 'text-white hover:bg-white/10'}`}>
             <Icon name={open ? 'close' : 'menu'} className="h-6 w-6" />
           </button>
         </div>
@@ -319,11 +319,11 @@ function Header() {
       <AnimatePresence>
         {open && (
           <motion.nav initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden border-t border-emerald-950/10 bg-white/95 backdrop-blur-xl xl:hidden">
+            className="overflow-hidden border-t border-[#0A3D36]/10 bg-white/95 backdrop-blur-xl xl:hidden">
             <div className="grid grid-cols-2 gap-2 p-4">
               {NAV.map(([id, label]) => (
                 <a key={id} href={`#${id}`} onClick={() => setOpen(false)}
-                  className={`rounded-xl px-4 py-3 text-sm font-semibold ${active === id ? 'border border-emerald-900/20 bg-emerald-900/10 text-emerald-950' : 'bg-[#F0FDF4] text-emerald-950'}`}>{label}</a>
+                  className={`rounded-xl px-4 py-3 text-sm font-semibold ${active === id ? 'border border-[#00877E]/25 bg-[#00877E]/12 text-[#0A3D36]' : 'bg-[#F2FBF9] text-[#0A3D36]'}`}>{label}</a>
               ))}
             </div>
           </motion.nav>
@@ -357,18 +357,17 @@ function Hero() {
   const rise = (d) => ({ initial: { opacity: 0, y: 30 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.8, delay: d, ease: EASE } });
 
   return (
-    //change the color of the home page so thats the think here 
-    <section id="top" className="relative overflow-hidden bg-gradient-to-br from-[#15803D] via-[#146C39] to-[#14532D] pt-[68px] text-white">
+    <section id="top" className="relative overflow-hidden bg-gradient-to-br from-[#008E85] via-[#006F68] to-[#084640] pt-[68px] text-white">
 
 
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-40 [background-image:linear-gradient(rgba(255,255,255,.1)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,.1)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_50%_30%,#000_30%,transparent_80%)]" />
-      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[380px] w-[380px] animate-orb rounded-full bg-[#86EFAC]/35 blur-[100px] motion-reduce:animate-none" />
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[420px] w-[420px] animate-orb rounded-full bg-[#DCFCE7]/25 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
+      <motion.div aria-hidden="true" style={{ y: yBlob }} className="pointer-events-none absolute -left-24 top-20 h-[380px] w-[380px] animate-orb rounded-full bg-[#78D6C7]/30 blur-[100px] motion-reduce:animate-none" />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-24 top-60 h-[420px] w-[420px] animate-orb rounded-full bg-[#D6F3EE]/25 blur-[110px] [animation-delay:-7s] motion-reduce:animate-none" />
 
       <div className={`${WRAP} relative grid items-center gap-10 pb-24 pt-10 md:gap-14 lg:grid-cols-[1fr_1.35fr] lg:pb-36 lg:pt-20`}>
         <div>
           <motion.span {...rise(0)} className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 px-4 py-1.5 text-sm font-semibold backdrop-blur">
-            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#DCFCE7] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#DCFCE7]" /></span>
+            <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#D6F3EE] opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#D6F3EE]" /></span>
             A product of {BRAND.company}
           </motion.span>
           <h1 className="mt-5 text-2xl font-bold leading-[1.15] tracking-tight sm:text-3xl md:text-4xl xl:text-[2.75rem]">
@@ -381,25 +380,25 @@ function Hero() {
               </Fragment>
             ))}
           </h1>
-          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-[#F0FDF4]/95 sm:text-base md:text-lg">{hero.sub}</motion.p>
+          <motion.p {...rise(0.25)} className="mt-5 max-w-xl text-sm leading-relaxed text-[#F2FBF9]/95 sm:text-base md:text-lg">{hero.sub}</motion.p>
           <motion.div {...rise(0.35)} className="mt-5 flex min-h-10 flex-wrap items-center gap-3 text-sm font-bold sm:text-base md:text-lg">
-            <span className="shrink-0 text-[#DCFCE7]">{hero.builtForLabel || 'Built for'}</span>
+            <span className="shrink-0 text-[#D6F3EE]">{hero.builtForLabel || 'Built for'}</span>
             <span className="relative inline-block h-10 min-w-[11rem] max-w-[17rem] flex-1 overflow-hidden">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={w} initial={{ y: 28, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -28, opacity: 0 }} transition={{ duration: 0.35 }}
-                  className="absolute left-0 top-0 max-w-full truncate rounded-lg bg-white px-3 py-1 text-[#166534]">{rotateWords[w % rotateWords.length]}</motion.span>
+                  className="absolute left-0 top-0 max-w-full truncate rounded-lg bg-white px-3 py-1 text-[#007A72]">{rotateWords[w % rotateWords.length]}</motion.span>
               </AnimatePresence>
             </span>
           </motion.div>
           <motion.div {...rise(0.45)} className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-white px-6 py-3.5 text-center text-sm font-bold text-[#166534] shadow-xl shadow-[#166534]/25 transition hover:-translate-y-0.5 hover:shadow-2xl sm:w-auto sm:px-8 sm:py-4 sm:text-base">
+            <a href={hero.primaryCtaHref || '#contact'} className="group animate-glow w-full rounded-full bg-white px-6 py-3.5 text-center text-sm font-bold text-[#007A72] shadow-xl shadow-[#084640]/25 transition hover:-translate-y-0.5 hover:shadow-2xl sm:w-auto sm:px-8 sm:py-4 sm:text-base">
               {hero.primaryCtaLabel || 'Book a free demo'} <span className="inline-block transition-transform group-hover:translate-x-1"><Icon name="arrow" className="h-4 w-4" /></span>
             </a>
             {hero.secondaryCtaLabel && (
               <a href={hero.secondaryCtaHref || '#features'} className="w-full rounded-full border-2 border-white/45 px-6 py-3.5 text-center text-sm font-bold transition hover:bg-white/15 sm:w-auto sm:px-8 sm:py-4 sm:text-base">{hero.secondaryCtaLabel}</a>
             )}
           </motion.div>
-          <motion.ul {...rise(0.55)} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#F0FDF4]">
+          <motion.ul {...rise(0.55)} className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-[#F2FBF9]">
             {highlights.map((t) => <li key={t}><Icon name="check" className="mr-1 h-4 w-4" />{t}</li>)}
           </motion.ul>
         </div>
@@ -431,15 +430,15 @@ function Clients() {
     <section id="customers" data-section="customers" className="scroll-mt-24 bg-white py-14">
       <div className={`${WRAP}`}>
         <div className="text-center">
-          <span className="inline-block rounded-full bg-[#DCFCE7] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#166534]">Trusted Customers</span>
-          <h2 className="mt-3 text-xl font-bold tracking-tight text-[#1F2937] sm:text-2xl">Salons &amp; beauty teams using Salvora</h2>
+          <span className="inline-block rounded-full bg-[#D6F3EE] px-3.5 py-1 text-xs font-bold uppercase tracking-[0.16em] text-[#0A3D36]">Trusted Customers</span>
+          <h2 className="mt-3 text-xl font-bold tracking-tight text-[#0A3D36] sm:text-2xl">Salons &amp; beauty teams using Salvora</h2>
         </div>
       </div>
       {row.length > 0 ? (
         <div className="relative mt-8 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_10%,#000_90%,transparent)]">
           <div className="flex w-max animate-marquee gap-6 px-4 hover:[animation-play-state:paused] motion-reduce:animate-none">
             {row.map((c, i) => (
-              <div key={`${c.id}-${i}`} className="relative flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#E5E7EB] bg-[#F0FDF4]/50 p-3.5 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:bg-white">
+              <div key={`${c.id}-${i}`} className="relative flex h-20 w-44 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCECE9] bg-[#F2FBF9]/70 p-3.5 shadow-sm transition hover:-translate-y-1 hover:border-[#00A09C] hover:bg-white">
                 {c.status === 'draft' && <span className="absolute right-1.5 top-1.5 z-10 rounded bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Draft</span>}
                 <Img srcs={c.src} label={c.name} className="h-full w-full object-contain transition" />
               </div>
@@ -462,10 +461,10 @@ function SalonServices() {
   );
   if (!list.length) return null;
   return (
-    <section data-section="services" className="relative overflow-hidden bg-[#FAFCFA] py-16 md:py-24">
+    <section data-section="services" className="relative overflow-hidden bg-[#F9FCFB] py-16 md:py-24">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-[620px] max-w-6xl -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(217,245,229,0.95)_0%,rgba(217,245,229,0.5)_48%,rgba(250,252,250,0)_78%)] blur-2xl"
+        className="pointer-events-none absolute inset-x-0 top-1/2 mx-auto h-[620px] max-w-6xl -translate-y-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(214,243,238,0.95)_0%,rgba(214,243,238,0.52)_48%,rgba(249,252,251,0)_78%)] blur-2xl"
       />
       <div className={`${WRAP} relative z-10`}>
         <SectionTitle
@@ -478,30 +477,30 @@ function SalonServices() {
           {list.map((svc, idx) => (
             <Reveal key={svc.id || `${svc.name}-${idx}`} delay={(idx % 3) * 0.08} className="h-full">
               <article
-                className="group relative flex h-full flex-col rounded-[28px] border border-white/90 bg-white/55 p-6 ring-1 ring-[#103B2C]/[0.07] backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_36px_-14px_rgba(16,59,44,0.14),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.5)] transition-[border-color,box-shadow,background-color] duration-300 hover:border-white hover:bg-white/70 hover:shadow-[0_18px_42px_-14px_rgba(16,59,44,0.22),inset_0_1px_0_rgba(255,255,255,1),inset_0_0_0_1px_rgba(255,255,255,0.65)] motion-reduce:transition-none"
+                className="group relative flex h-full flex-col rounded-[28px] border border-white/90 bg-white/55 p-6 ring-1 ring-[#0A3D36]/[0.08] backdrop-blur-xl backdrop-saturate-150 shadow-[0_12px_36px_-14px_rgba(10,61,54,0.14),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_0_0_1px_rgba(255,255,255,0.5)] transition-[border-color,box-shadow,background-color] duration-300 hover:border-white hover:bg-white/70 hover:shadow-[0_18px_42px_-14px_rgba(0,135,126,0.22),inset_0_1px_0_rgba(255,255,255,1),inset_0_0_0_1px_rgba(255,255,255,0.65)] motion-reduce:transition-none"
               >
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 z-0 rounded-[28px] bg-[linear-gradient(135deg,rgba(255,255,255,0.78)_0%,rgba(255,255,255,0.22)_34%,rgba(217,245,229,0.12)_58%,rgba(255,255,255,0)_76%)]"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-[28px] bg-[linear-gradient(135deg,rgba(255,255,255,0.8)_0%,rgba(255,255,255,0.22)_34%,rgba(214,243,238,0.14)_58%,rgba(255,255,255,0)_76%)]"
                 />
                 <div className="relative z-10 flex flex-1 flex-col">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="inline-flex items-center rounded-full border border-[#103B2C]/10 bg-[#D9F5E5]/75 px-3 py-1 text-xs font-semibold text-[#103B2C]">
+                    <span className="inline-flex items-center rounded-full border border-[#0A3D36]/10 bg-[#D6F3EE]/80 px-3 py-1 text-xs font-semibold text-[#0A3D36]">
                       {svc.category}
                     </span>
                     {svc.duration && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#103B2C]/10 bg-[#D9F5E5]/55 px-2.5 py-1 text-xs font-semibold text-[#103B2C]">
-                        <Icon name="clock" className="h-3.5 w-3.5 text-[#166534]" /> {svc.duration}
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#0A3D36]/10 bg-[#D6F3EE]/55 px-2.5 py-1 text-xs font-semibold text-[#0A3D36]">
+                        <Icon name="clock" className="h-3.5 w-3.5 text-[#00877E]" /> {svc.duration}
                       </span>
                     )}
                   </div>
-                  <h3 className="mt-4 break-words text-lg font-bold leading-snug text-[#103B2C]">{svc.name}</h3>
+                  <h3 className="mt-4 break-words text-lg font-bold leading-snug text-[#0A3D36]">{svc.name}</h3>
                   {svc.description && (
-                    <p className="mt-2 break-words text-sm leading-relaxed text-[#1E4A3B]">{svc.description}</p>
+                    <p className="mt-2 break-words text-sm leading-relaxed text-[#2C544E]">{svc.description}</p>
                   )}
                   <div className="mt-auto pt-6">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#103B2C]/10 pt-4 text-sm">
-                      <span className="font-bold text-[#103B2C]">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0A3D36]/10 pt-4 text-sm">
+                      <span className="font-bold text-[#0A3D36]">
                         {svc.price?.trim() ? svc.price : 'Configurable in Salvora'}
                       </span>
                       <a
@@ -513,7 +512,7 @@ function SalonServices() {
                           formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
                           formCard.querySelector('input[name="name"]')?.focus({ preventScroll: true });
                         }}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 font-semibold text-[#166534] transition-colors hover:text-[#103B2C] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] focus-visible:ring-offset-2 focus-visible:ring-offset-white/80 motion-reduce:transition-none"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md px-1 py-0.5 font-semibold text-[#007A72] transition-colors hover:text-[#0A3D36] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00877E] focus-visible:ring-offset-2 focus-visible:ring-offset-white/80 motion-reduce:transition-none"
                       >
                         Book demo{' '}
                         <Icon
@@ -601,7 +600,7 @@ function Overview() {
       });
     }
   }, [step, steps.length, reduceMotion]);
-  const ring = (n) => (step === n ? 'border-forest-500 shadow-[0_0_0_4px_rgba(31,121,84,0.15)]' : 'border-forest-100');
+  const ring = (n) => (step === n ? 'border-forest-500 shadow-[0_0_0_4px_rgba(0,160,156,0.16)]' : 'border-forest-100');
   const activeService = pickedService ?? { name: booking.selectedService || services[0]?.name || '', duration: booking.duration || services[0]?.duration || '' };
 
   return (
@@ -738,12 +737,26 @@ function Features({ initialRole }) {
           sub="Pick a role to see what they can do, step by step, with product previews shown on PC, tablet and mobile." />
 
         <div className="sticky top-[68px] z-30 -mx-4 mb-8 overflow-x-auto bg-forest-50/80 px-4 py-3 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
-          <div className="mx-auto flex w-max gap-2 rounded-full bg-white p-1.5 shadow-md shadow-forest-900/5">
+          <div className="mx-auto flex w-max gap-1.5 rounded-full border border-[#0A3D36]/15 bg-white/55 p-1.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgba(10,61,54,0.06),inset_0_1px_0_rgba(255,255,255,0.75)]">
             {roles.map((r) => (
-              <button type="button" key={r.id} onClick={() => setRoleId(r.id)} aria-pressed={role.id === r.id}
-                className={`relative whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-colors ${role.id === r.id ? 'text-white' : 'text-slate-600 hover:text-forest-700'}`}>
-                {role.id === r.id && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-full bg-gradient-to-r from-forest-600 to-forest-700 shadow-lg shadow-forest-600/30" transition={{ type: 'spring', stiffness: 380, damping: 30 }} />}
-                <span className="relative"><Icon name={r.emoji} className="mr-1 h-4 w-4" /> {r.name}</span>
+              <button
+                type="button"
+                key={r.id}
+                onClick={() => setRoleId(r.id)}
+                aria-pressed={role.id === r.id}
+                className={`relative isolate whitespace-nowrap rounded-full px-5 py-2.5 text-sm font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00877E] focus-visible:ring-offset-1 motion-reduce:transition-none ${
+                  role.id === r.id ? 'text-white' : 'text-[#0A3D36] hover:bg-[#D6F3EE]/70 hover:text-[#006B64]'
+                }`}
+              >
+                {role.id === r.id && (
+                  <motion.span
+                    layoutId="role-pill"
+                    style={{ borderRadius: 9999 }}
+                    className="absolute inset-0 -z-10 rounded-full bg-[#00877E] shadow-md shadow-[#00877E]/25"
+                    transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span className="relative inline-flex items-center gap-1"><Icon name={r.emoji} className="h-4 w-4" /> {r.name}</span>
               </button>
             ))}
           </div>
@@ -755,7 +768,7 @@ function Features({ initialRole }) {
         </AnimatePresence>
 
         <div className="mb-10 flex justify-center">
-          <div className="inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-950/15 bg-transparent p-1.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgba(6,78,59,0.06),inset_0_1px_0_rgba(255,255,255,0.7)]">
+          <div className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#0A3D36]/15 bg-white/55 p-1.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgba(10,61,54,0.06),inset_0_1px_0_rgba(255,255,255,0.75)]">
             {[['pc', 'PC'], ['tab', 'Tablet'], ['mobile', 'Mobile']].map(([d, l]) => {
               const selected = device === d;
               return (
@@ -764,17 +777,17 @@ function Features({ initialRole }) {
                   key={d}
                   onClick={() => setDevice(d)}
                   aria-pressed={selected}
-                  className={`relative isolate inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-900/60 focus-visible:ring-offset-1 motion-reduce:transition-none sm:px-5 sm:text-sm ${
+                  className={`relative isolate inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00877E] focus-visible:ring-offset-1 motion-reduce:transition-none sm:px-5 sm:text-sm ${
                     selected
-                      ? 'text-emerald-950'
-                      : 'text-emerald-950/80 hover:bg-emerald-950/5 hover:text-emerald-950'
+                      ? 'text-white'
+                      : 'text-[#0A3D36] hover:bg-[#D6F3EE]/70 hover:text-[#006B64]'
                   }`}
                 >
                   {selected && (
                     <motion.span
                       layoutId="device-pill"
                       style={{ borderRadius: 9999 }}
-                      className="absolute inset-0 -z-10 rounded-full border border-emerald-900/20 bg-emerald-900/10"
+                      className="absolute inset-0 -z-10 rounded-full bg-[#00877E] shadow-md shadow-[#00877E]/25"
                       transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                     />
                   )}
@@ -848,17 +861,17 @@ function Videos() {
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#DCFCE7] px-3 py-1 text-xs font-bold tracking-widest text-[#166534]">VIDEO {idx + 1}</span>
+                  <span className="rounded-full bg-[#D6F3EE] px-3 py-1 text-xs font-bold tracking-widest text-[#0A3D36]">VIDEO {idx + 1}</span>
                   {v.status === 'draft' && <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold uppercase text-white">Draft</span>}
                 </div>
-                <h3 className="mt-3 text-xl font-bold tracking-tight text-[#1F2937] sm:text-2xl md:text-3xl">{v.title}</h3>
-                {v.text && <p className="mt-2 text-sm leading-relaxed text-[#6B7280] sm:text-base">{v.text}</p>}
+                <h3 className="mt-3 text-xl font-bold tracking-tight text-[#0A3D36] sm:text-2xl md:text-3xl">{v.title}</h3>
+                {v.text && <p className="mt-2 text-sm leading-relaxed text-[#2C544E] sm:text-base">{v.text}</p>}
                 {v.steps?.length > 0 && (
                   <div className="mt-5 space-y-3">
                     {v.steps.map((s, i) => (
-                      <div key={`${i}-${s}`} className="flex items-start gap-3 rounded-2xl bg-[#F0FDF4] p-3">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#166534] text-sm font-bold text-white">{i + 1}</span>
-                        <span className="pt-0.5 text-sm text-[#1F2937] sm:text-base">{s}</span>
+                      <div key={`${i}-${s}`} className="flex items-start gap-3 rounded-2xl bg-[#F2FBF9] p-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#00877E] text-sm font-bold text-white">{i + 1}</span>
+                        <span className="pt-0.5 text-sm text-[#0A3D36] sm:text-base">{s}</span>
                       </div>
                     ))}
                   </div>
@@ -1079,7 +1092,7 @@ function Gallery() {
     <section data-section="gallery" className={`${WRAP} py-16 md:py-24`}>
       <SectionTitle id="gallery" kicker="Gallery" title={<>Inside the salon system</>} />
       <div className="mb-10 flex justify-center">
-        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-3xl border border-emerald-950/15 bg-transparent p-1.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgba(6,78,59,0.06),inset_0_1px_0_rgba(255,255,255,0.7)] sm:rounded-full">
+        <div className="inline-flex max-w-full flex-wrap items-center justify-center gap-1.5 rounded-3xl border border-[#0A3D36]/15 bg-transparent p-1.5 backdrop-blur-xl backdrop-saturate-150 shadow-[0_8px_24px_rgba(10,61,54,0.06),inset_0_1px_0_rgba(255,255,255,0.75)] sm:rounded-full">
           {filters.map((f) => {
             const selected = activeFilter.key === f.key;
             return (
@@ -1088,17 +1101,17 @@ function Gallery() {
                 key={f.key}
                 onClick={() => setFilter(f.key)}
                 aria-pressed={selected}
-                className={`relative isolate inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#166534] focus-visible:ring-offset-2 motion-reduce:transition-none sm:px-5 sm:py-2.5 ${
+                className={`relative isolate inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00877E] focus-visible:ring-offset-2 motion-reduce:transition-none sm:px-5 sm:py-2.5 ${
                   selected
                     ? 'text-white'
-                    : 'text-emerald-950 hover:bg-[#DCFCE7]/80 hover:text-[#166534]'
+                    : 'text-[#0A3D36] hover:bg-[#D6F3EE]/80 hover:text-[#006B64]'
                 }`}
               >
                 {selected && (
                   <motion.span
                     layoutId="gal-pill"
                     style={{ borderRadius: 9999 }}
-                    className="absolute inset-0 -z-10 rounded-full bg-[#166534] shadow-md shadow-[#166534]/20"
+                    className="absolute inset-0 -z-10 rounded-full bg-[#00877E] shadow-md shadow-[#00877E]/25"
                     transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 32 }}
                   />
                 )}
@@ -1110,7 +1123,7 @@ function Gallery() {
         </div>
       </div>
       {items.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[#E5E7EB] bg-[#F0FDF4]/40 py-12 text-center text-sm text-[#6B7280]">
+        <p className="rounded-2xl border border-dashed border-[#DCECE9] bg-[#F2FBF9]/60 py-12 text-center text-sm text-[#2C544E]">
           {all.length === 0 ? 'No gallery photos published yet.' : 'No published photos in this category yet.'}
         </p>
       ) : (
@@ -1118,7 +1131,7 @@ function Gallery() {
           <AnimatePresence mode="popLayout">
             {items.map((g) => (
               <motion.button layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3 }}
-                type="button" key={g.file} aria-label={g.alt} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white text-left shadow-sm transition hover:border-[#22C55E] hover:shadow-md">
+                type="button" key={g.file} aria-label={g.alt} onClick={() => setZoom(g)} className="group relative overflow-hidden rounded-2xl border border-[#DCECE9] bg-white text-left shadow-sm transition hover:border-[#00A09C] hover:shadow-md">
                 {g.status === 'draft' && <span className="absolute right-2 top-2 z-10 rounded bg-amber-500 px-2 py-0.5 text-[10px] font-bold uppercase text-white shadow">Draft</span>}
                 <Img srcs={g.src} label={g.alt} className="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-[#1F2937]/70 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
@@ -1241,7 +1254,7 @@ function StackIcon({ name }) {
   }
   if (name === 'Hosting') {
     return (
-      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#166534" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#00877E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <rect x="2" y="3" width="20" height="7" rx="2" />
         <rect x="2" y="14" width="20" height="7" rx="2" />
         <path d="M6 6.5h.01M6 17.5h.01" />
@@ -1250,13 +1263,13 @@ function StackIcon({ name }) {
   }
   if (name === 'Deployment') {
     return (
-      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#22C55E" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" className="h-8 w-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="#00A09C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M12 19V5M5 12l7-7 7 7" />
         <path d="M5 19h14" />
       </svg>
     );
   }
-  return <Icon name="sparkle" className="h-8 w-8 text-[#166534]" />;
+  return <Icon name="sparkle" className="h-8 w-8 text-[#00877E]" />;
 }
 
 function WhatsAppMark({ className }) {
@@ -1266,8 +1279,8 @@ function WhatsAppMark({ className }) {
 function Stack() {
   const stack = useSection('stack', STACK);
   return (
-    <section data-section="stack" className="relative overflow-hidden bg-gradient-to-b from-white to-[#F0FDF4] py-16 md:py-24">
-      <Blob className="-right-24 top-0 h-80 w-80 bg-[#DCFCE7]/70" />
+    <section data-section="stack" className="relative overflow-hidden bg-gradient-to-b from-white to-[#F2FBF9] py-16 md:py-24">
+      <Blob className="-right-24 top-0 h-80 w-80 bg-[#D6F3EE]/70" />
       <div className={`${WRAP} relative`}>
         <SectionTitle
           id="stack"
@@ -1279,13 +1292,13 @@ function Stack() {
           {stack.map((s, i) => (
             <Reveal key={s.group} delay={i * 0.08}>
               <Tilt className="h-full">
-              <Card className="h-full border-[#E5E7EB] p-6">
-                <h3 className="mb-4 text-base font-bold text-[#166534] md:text-lg">{s.group}</h3>
+              <Card className="h-full border-[#DCECE9] p-6">
+                <h3 className="mb-4 text-base font-bold text-[#007A72] md:text-lg">{s.group}</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {s.items.map(([, n]) => (
-                    <motion.div whileHover={{ y: -4, scale: 1.04 }} key={n} className="flex cursor-default flex-col items-center gap-1.5 rounded-2xl border border-[#DCFCE7] bg-[#F0FDF4] p-4 text-center">
+                    <motion.div whileHover={{ y: -4, scale: 1.04 }} key={n} className="flex cursor-default flex-col items-center gap-1.5 rounded-2xl border border-[#D6F3EE] bg-[#F2FBF9] p-4 text-center">
                       <StackIcon name={n} />
-                      <span className="text-xs font-bold text-[#1F2937]">{n}</span>
+                      <span className="text-xs font-bold text-[#0A3D36]">{n}</span>
                     </motion.div>
                   ))}
                 </div>
@@ -1322,10 +1335,10 @@ function About() {
       <div className="mb-14 grid gap-5 md:grid-cols-3">
         {about.values.map(([e, t, d], i) => (
           <Reveal key={t} delay={i * 0.1}>
-            <div className="h-full rounded-3xl border border-[#E5E7EB] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-[#22C55E] hover:shadow-md">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#DCFCE7] text-[#166534]"><Icon name={e} className="h-6 w-6" /></div>
-              <h3 className="mt-4 text-xl font-bold text-[#1F2937] md:text-2xl">{t}</h3>
-              <p className="mt-1.5 text-sm text-[#6B7280] md:text-base">{d}</p>
+            <div className="h-full rounded-3xl border border-[#DCECE9] bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-[#00A09C] hover:shadow-md">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#D6F3EE] text-[#007A72]"><Icon name={e} className="h-6 w-6" /></div>
+              <h3 className="mt-4 text-xl font-bold text-[#0A3D36] md:text-2xl">{t}</h3>
+              <p className="mt-1.5 text-sm text-[#2C544E] md:text-base">{d}</p>
             </div>
           </Reveal>
         ))}
@@ -1341,24 +1354,24 @@ function About() {
           const extraShots = shots.slice(1);
           return (
             <Reveal key={siteKey || i} delay={i * 0.1}>
-              <Card className="h-full border-[#E5E7EB] p-6">
+              <Card className="h-full border-[#DCECE9] p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h3 className="flex items-center gap-2 text-lg font-bold text-[#1F2937]">
-                    <Icon name="globe" className="h-5 w-5 text-[#166534]" />
+                  <h3 className="flex items-center gap-2 text-lg font-bold text-[#0A3D36]">
+                    <Icon name="globe" className="h-5 w-5 text-[#00877E]" />
                     <span>{w.name}</span>
                   </h3>
                   {w.url && (
-                    <a href={w.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#166534] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-[#14532D]">
+                    <a href={w.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full bg-[#00877E] px-4 py-1.5 text-sm font-bold text-white transition hover:bg-[#006B64]">
                       Visit <Icon name="external" className="h-4 w-4" />
                     </a>
                   )}
                 </div>
-                <div className="overflow-hidden rounded-xl border border-[#E5E7EB]">
-                  <div className="flex items-center gap-1.5 border-b border-[#E5E7EB] bg-[#F0FDF4] px-3 py-2">
+                <div className="overflow-hidden rounded-xl border border-[#DCECE9]">
+                  <div className="flex items-center gap-1.5 border-b border-[#DCECE9] bg-[#F2FBF9] px-3 py-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
                     <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#22C55E]" />
-                    {w.url && <span className="ml-2 truncate text-xs text-[#6B7280]">{w.url}</span>}
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#00A09C]" />
+                    {w.url && <span className="ml-2 truncate text-xs text-[#2C544E]">{w.url}</span>}
                   </div>
                   {heroShot ? (
                     <button type="button" onClick={() => setZoomShot(heroShot)} className="block w-full overflow-hidden text-left">
@@ -1467,14 +1480,14 @@ function Contact() {
   };
 
   return (
-    <section data-section="contact" className="bg-gradient-to-b from-[#F0FDF4] to-white py-16 md:py-24">
+    <section data-section="contact" className="bg-gradient-to-b from-[#F2FBF9] to-white py-16 md:py-24">
       <div className={`${WRAP} grid gap-8 lg:grid-cols-[1fr_1.3fr]`}>
         <Reveal>
-          <div id="contact" className="relative h-full scroll-mt-24 overflow-hidden rounded-3xl border border-[#BBF7D0] bg-[#F0FDF4] p-6 text-[#1F2937] shadow-sm sm:p-8 md:p-10">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#DCFCE7] blur-3xl" />
-            <span className="relative inline-block rounded-full bg-[#DCFCE7] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#166534]">Contact us</span>
-            <h2 className="relative mt-4 text-xl font-bold leading-tight tracking-tight text-[#1F2937] sm:text-2xl md:text-3xl">Book your free demo</h2>
-            <p className="relative mt-3 text-sm text-[#6B7280] md:text-base">Tell us about your salon and the workflows you’d like to see in a demo.</p>
+          <div id="contact" className="relative h-full scroll-mt-24 overflow-hidden rounded-3xl border border-[#AEE7DD] bg-[#F2FBF9] p-6 text-[#0A3D36] shadow-sm sm:p-8 md:p-10">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#D6F3EE] blur-3xl" />
+            <span className="relative inline-block rounded-full bg-[#D6F3EE] px-4 py-1.5 text-xs font-bold uppercase tracking-[0.16em] text-[#0A3D36]">Contact us</span>
+            <h2 className="relative mt-4 text-xl font-bold leading-tight tracking-tight text-[#0A3D36] sm:text-2xl md:text-3xl">Book your free demo</h2>
+            <p className="relative mt-3 text-sm text-[#2C544E] md:text-base">Tell us about your salon and the workflows you’d like to see in a demo.</p>
             <div className="relative mt-7 space-y-3">
               {[
                 ['Telephone', BRAND.phone, telHref, 'phone'],
@@ -1482,28 +1495,28 @@ function Contact() {
                 ['Email', BRAND.email, BRAND.email ? `mailto:${BRAND.email}` : '', 'mail'],
                 ['Location', BRAND.address, '', 'location'],
               ].filter(([, value]) => value).map(([k, v, href, icon]) => (
-                <div key={k} className="flex items-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm transition hover:border-[#22C55E]">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+                <div key={k} className="flex items-center gap-4 rounded-2xl border border-[#DCECE9] bg-white p-4 shadow-sm transition hover:border-[#00A09C]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6F3EE] text-[#007A72]">
                     {icon === 'whatsapp' ? <WhatsAppMark className="h-5 w-5 text-[#25D366]" /> : <Icon name={icon} className="h-5 w-5" />}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#6B7280]">{k}</div>
+                    <div className="text-xs font-medium text-[#2C544E]">{k}</div>
                     {href ? (
-                      <a href={href} target={icon === 'whatsapp' ? '_blank' : undefined} rel={icon === 'whatsapp' ? 'noopener noreferrer' : undefined} className="block break-words font-bold text-[#1F2937] hover:text-[#166534] hover:underline">{v}</a>
+                      <a href={href} target={icon === 'whatsapp' ? '_blank' : undefined} rel={icon === 'whatsapp' ? 'noopener noreferrer' : undefined} className="block break-words font-bold text-[#0A3D36] hover:text-[#007A72] hover:underline">{v}</a>
                     ) : (
-                      <div className="break-words font-bold text-[#1F2937]">{v}</div>
+                      <div className="break-words font-bold text-[#0A3D36]">{v}</div>
                     )}
                   </div>
                 </div>
               ))}
               {companyWebsites.map((w) => (
-                <div key={w.id || w.name} className="flex items-center gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-sm transition hover:border-[#22C55E]">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#DCFCE7] text-[#166534]">
+                <div key={w.id || w.name} className="flex items-center gap-4 rounded-2xl border border-[#DCECE9] bg-white p-4 shadow-sm transition hover:border-[#00A09C]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#D6F3EE] text-[#007A72]">
                     <Icon name="globe" className="h-5 w-5" />
                   </span>
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#6B7280]">{w.name}</div>
-                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="block break-words font-bold text-[#166534] hover:underline">{w.url}</a>
+                    <div className="text-xs font-medium text-[#2C544E]">{w.name}</div>
+                    <a href={w.url} target="_blank" rel="noopener noreferrer" className="block break-words font-bold text-[#007A72] hover:underline">{w.url}</a>
                   </div>
                 </div>
               ))}
@@ -1569,41 +1582,41 @@ function Footer() {
   const roles = useSection('roles', ROLES);
   const companyWebsites = (Array.isArray(about.websites) ? about.websites : RAXWO.websites).filter((w) => w.visible !== false && w.url);
   return (
-    <footer className="border-t border-[#DCFCE7] bg-[#F0FDF4] text-[#4B5563]">
+    <footer className="border-t border-[#D6F3EE] bg-[#F2FBF9] text-[#2C544E]">
       <div className={`${WRAP} grid gap-10 py-16 md:grid-cols-4`}>
         <div>
-          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-12 w-44 max-w-full rounded-lg border border-[#E5E7EB] bg-white object-contain px-2 py-1.5" />
-          <p className="mt-4 text-sm text-[#4B5563]">{BRAND.tagline}</p>
-          <p className="mt-2 text-sm font-medium text-[#166534]">A product of {BRAND.company}</p>
+          <BrandLogo src={BRAND.icon} name={BRAND.name} className="h-12 w-44 max-w-full rounded-lg border border-[#DCECE9] bg-white object-contain px-2 py-1.5" />
+          <p className="mt-4 text-sm text-[#2C544E]">{BRAND.tagline}</p>
+          <p className="mt-2 text-sm font-medium text-[#007A72]">A product of {BRAND.company}</p>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-[#1F2937]">Explore</h4>
-          <ul className="grid grid-cols-2 gap-2 text-sm">{NAV.map(([id, l]) => <li key={id}><a href={`#${id}`} className="transition hover:text-[#166534]">{l}</a></li>)}</ul>
+          <h4 className="mb-4 font-bold text-[#0A3D36]">Explore</h4>
+          <ul className="grid grid-cols-2 gap-2 text-sm">{NAV.map(([id, l]) => <li key={id}><a href={`#${id}`} className="transition hover:text-[#007A72]">{l}</a></li>)}</ul>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-[#1F2937]">For roles</h4>
-          <ul className="space-y-2 text-sm">{roles.map((r) => <li key={r.id} className="flex items-center gap-2"><Icon name={r.emoji} className="h-4 w-4 text-[#166534]" /> {r.name}</li>)}</ul>
+          <h4 className="mb-4 font-bold text-[#0A3D36]">For roles</h4>
+          <ul className="space-y-2 text-sm">{roles.map((r) => <li key={r.id} className="flex items-center gap-2"><Icon name={r.emoji} className="h-4 w-4 text-[#00877E]" /> {r.name}</li>)}</ul>
         </div>
         <div>
-          <h4 className="mb-4 font-bold text-[#1F2937]">Contact</h4>
+          <h4 className="mb-4 font-bold text-[#0A3D36]">Contact</h4>
           <ul className="space-y-2 text-sm">
-            {BRAND.phone && <li className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 text-[#166534]" /><a href={`tel:${BRAND.phone.replace(/[^\d+]/g, '')}`} className="hover:text-[#166534]">{BRAND.phone}</a></li>}
-            {BRAND.whatsapp && <li className="flex items-center gap-2"><WhatsAppMark className="h-4 w-4 text-[#25D366]" /><a href={`https://wa.me/${BRAND.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-[#166534]">{BRAND.whatsapp}</a></li>}
-            {BRAND.email && <li className="flex items-center gap-2"><Icon name="mail" className="h-4 w-4 text-[#166534]" /><a href={`mailto:${BRAND.email}`} className="hover:text-[#166534]">{BRAND.email}</a></li>}
-            {BRAND.address && <li className="flex items-center gap-2"><Icon name="location" className="h-4 w-4 text-[#166534]" /><span>{BRAND.address}</span></li>}
+            {BRAND.phone && <li className="flex items-center gap-2"><Icon name="phone" className="h-4 w-4 text-[#00877E]" /><a href={`tel:${BRAND.phone.replace(/[^\d+]/g, '')}`} className="hover:text-[#007A72]">{BRAND.phone}</a></li>}
+            {BRAND.whatsapp && <li className="flex items-center gap-2"><WhatsAppMark className="h-4 w-4 text-[#25D366]" /><a href={`https://wa.me/${BRAND.whatsapp}`} target="_blank" rel="noopener noreferrer" className="hover:text-[#007A72]">{BRAND.whatsapp}</a></li>}
+            {BRAND.email && <li className="flex items-center gap-2"><Icon name="mail" className="h-4 w-4 text-[#00877E]" /><a href={`mailto:${BRAND.email}`} className="hover:text-[#007A72]">{BRAND.email}</a></li>}
+            {BRAND.address && <li className="flex items-center gap-2"><Icon name="location" className="h-4 w-4 text-[#00877E]" /><span>{BRAND.address}</span></li>}
             {companyWebsites.map((w) => (
               <li key={w.id || w.name} className="flex items-center gap-2">
-                <Icon name="globe" className="h-4 w-4 text-[#166534]" />
-                <a href={w.url} target="_blank" rel="noopener noreferrer" className="hover:text-[#166534]">{w.name}</a>
+                <Icon name="globe" className="h-4 w-4 text-[#00877E]" />
+                <a href={w.url} target="_blank" rel="noopener noreferrer" className="hover:text-[#007A72]">{w.name}</a>
               </li>
             ))}
           </ul>
           <img src="/raxwo-logo.png" alt="Raxwo logo" className="mt-4 h-auto w-32 max-w-full object-contain" loading="lazy" />
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#DCFCE7] py-5 text-xs text-[#6B7280]">
+      <div className="flex flex-wrap items-center justify-center gap-4 border-t border-[#D6F3EE] py-5 text-xs text-[#2C544E]">
         <span>© {new Date().getFullYear()} {BRAND.company}. All rights reserved.</span>
-        <a href="/admin" aria-label="Admin" className="inline-flex items-center gap-1.5 font-semibold text-[#166534] transition hover:underline">
+        <a href="/admin" aria-label="Admin" className="inline-flex items-center gap-1.5 font-semibold text-[#007A72] transition hover:underline">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
           Admin
         </a>
