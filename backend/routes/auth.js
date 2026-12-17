@@ -25,6 +25,20 @@ function describeDbError(err) {
   return "MongoDB connection failed — check MONGODB_URI and server logs.";
 }
 
+function safeDbMeta() {
+  const raw = String(process.env.MONGODB_URI || "").trim().replace(/^["']|["']$/g, "");
+  const m = raw.match(/^mongodb(?:\+srv)?:\/\/([^:]+):(.+)@([^/?]+)(\/[^?]*)?/);
+  if (!m) return { parsed: false, length: raw.length };
+  return {
+    parsed: true,
+    user: m[1],
+    passLen: m[2].length,
+    hasPercent: m[2].includes("%"),
+    host: m[3],
+    dbPath: m[4] || "/",
+  };
+}
+
 // Lets the admin app ask "am I signed in?" and check real MongoDB connectivity before showing the login form.
 router.get("/me", async (req, res) => {
   const dbReady = hasDb();
@@ -37,7 +51,13 @@ router.get("/me", async (req, res) => {
     return res.json({ dbReady: true, dbConnected: true, dbError: "", admin });
   } catch (err) {
     console.error("[auth/me] MongoDB check failed:", err?.message || err);
-    return res.json({ dbReady: true, dbConnected: false, dbError: describeDbError(err), admin: null });
+    return res.json({
+      dbReady: true,
+      dbConnected: false,
+      dbError: describeDbError(err),
+      dbMeta: safeDbMeta(),
+      admin: null,
+    });
   }
 });
 
