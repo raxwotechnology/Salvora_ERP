@@ -622,9 +622,9 @@ function Overview() {
         ))}
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-        <Reveal className="min-w-0">
-          <Card className="flex h-[min(25rem,70svh)] flex-col p-6 sm:h-[27rem] md:p-8 lg:h-[440px]">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-stretch">
+        <Reveal className="min-w-0 lg:relative lg:h-full">
+          <Card className="flex h-[min(25rem,70svh)] flex-col p-6 sm:h-[27rem] md:p-8 lg:absolute lg:inset-0 lg:h-full">
             <h3 className="mb-5 shrink-0 text-xl font-bold md:text-2xl">{bookingHeading}</h3>
             <div
               ref={stepListRef}
@@ -668,8 +668,8 @@ function Overview() {
           </Card>
         </Reveal>
 
-        <Reveal delay={0.1}>
-          <div className="overflow-hidden rounded-3xl border border-forest-100 bg-white shadow-[0_8px_30px_-12px_rgba(18,76,56,0.25)]">
+        <Reveal delay={0.1} className="min-w-0 h-full">
+          <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-forest-100 bg-white shadow-[0_8px_30px_-12px_rgba(18,76,56,0.25)]">
             <div className="flex flex-wrap items-center justify-between gap-2 bg-gradient-to-r from-forest-700 to-forest-900 px-5 py-4 text-white sm:px-6">
               <div>
                 <div className="text-[11px] font-semibold tracking-widest text-forest-200">{booking.kicker}</div>
@@ -677,7 +677,7 @@ function Overview() {
               </div>
               {booking.badge && <span className="shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs">{booking.badge}</span>}
             </div>
-            <div className="grid gap-4 p-4 md:grid-cols-[1.3fr_1fr]">
+            <div className="grid flex-1 gap-4 p-4 md:grid-cols-[1.3fr_1fr]">
               <div className={`min-w-0 rounded-2xl border-2 p-4 transition ${ring(0)}`}>
                 <div className="text-[11px] font-semibold tracking-widest text-slate-400">SERVICES</div>
                 <div className="mb-3 font-bold">{booking.servicesTitle}</div>
