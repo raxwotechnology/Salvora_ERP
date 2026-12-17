@@ -6,6 +6,8 @@ function PasswordCard() {
   const toast = useToast();
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
+  const [showCur, setShowCur] = useState(false);
+  const [showNext, setShowNext] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   async function submit(e) {
@@ -28,26 +30,72 @@ function PasswordCard() {
     <Card title="Change password">
       <form onSubmit={submit} className="flex max-w-[420px] flex-col gap-4">
         <Field label="Current password" htmlFor="cur">
-          <input
-            id="cur"
-            type="password"
-            autoComplete="current-password"
-            className="field"
-            value={cur}
-            onChange={(e) => setCur(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              id="cur"
+              type={showCur ? "text" : "password"}
+              autoComplete="current-password"
+              className="field pr-11"
+              value={cur}
+              onChange={(e) => setCur(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowCur((v) => !v)}
+              aria-label={showCur ? "Hide current password" : "Show current password"}
+              aria-pressed={showCur}
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              {showCur ? (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.89 1 12c.74-2.1 2-3.95 3.63-5.36" />
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.27 3.11 11 8a11.83 11.83 0 0 1-2.16 3.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
         </Field>
         <Field label="New password" htmlFor="new" hint="At least 12 characters." error={err}>
-          <input
-            id="new"
-            type="password"
-            autoComplete="new-password"
-            className="field"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            required
-          />
+          <div className="relative">
+            <input
+              id="new"
+              type={showNext ? "text" : "password"}
+              autoComplete="new-password"
+              className="field pr-11"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowNext((v) => !v)}
+              aria-label={showNext ? "Hide new password" : "Show new password"}
+              aria-pressed={showNext}
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-stone-500 transition hover:bg-stone-100 hover:text-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+            >
+              {showNext ? (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C7 20 2.73 16.89 1 12c.74-2.1 2-3.95 3.63-5.36" />
+                  <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c5 0 9.27 3.11 11 8a11.83 11.83 0 0 1-2.16 3.19" />
+                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24" />
+                  <line x1="1" y1="1" x2="23" y2="23" />
+                </svg>
+              ) : (
+                <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              )}
+            </button>
+          </div>
         </Field>
         <button className="btn-admin self-start" disabled={busy}>
           {busy ? (
