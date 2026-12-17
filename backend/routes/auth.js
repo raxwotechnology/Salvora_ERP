@@ -14,10 +14,31 @@ const router = Router();
 // Compared against when the email is unknown, so response time does not reveal which emails exist.
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 
-// Lets the admin app ask "am I signed in?" before showing a page.
+function describeDbError(err) {
+  const msg = String(err?.message || "");
+  if (/bad auth|authentication failed/i.test(msg)) {
+    return "MongoDB authentication failed — check the username and password in MONGODB_URI.";
+  }
+  if (/whitelist|IP|ServerSelection|timed out|ENOTFOUND|ECONNREFUSED/i.test(msg)) {
+    return "Cannot reach MongoDB — check MongoDB Atlas Network Access (IP allow list) and MONGODB_URI.";
+  }
+  return "MongoDB connection failed — check MONGODB_URI and server logs.";
+}
+
+// Lets the admin app ask "am I signed in?" and check real MongoDB connectivity before showing the login form.
 router.get("/me", async (req, res) => {
   const dbReady = hasDb();
-  res.json({ dbReady, admin: dbReady ? await getCurrentAdmin(req) : null });
+  if (!dbReady) {
+    return res.json({ dbReady: false, dbConnected: false, dbError: "MONGODB_URI is not configured.", admin: null });
+  }
+  try {
+    await connectDb();
+    const admin = await getCurrentAdmin(req);
+    return res.json({ dbReady: true, dbConnected: true, dbError: "", admin });
+  } catch (err) {
+    console.error("[auth/me] MongoDB check failed:", err?.message || err);
+    return res.json({ dbReady: true, dbConnected: false, dbError: describeDbError(err), admin: null });
+  }
 });
 
 router.post("/login", async (req, res) => {

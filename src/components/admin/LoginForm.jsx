@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { motion } from "framer-motion";
 import { api, errMsg } from "@/lib/client-api";
 import { Field, Spinner } from "./ui";
-export function LoginForm({ dbReady }) {
+export function LoginForm({ dbReady, dbConnected = dbReady, dbError = "" }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -50,6 +50,22 @@ export function LoginForm({ dbReady }) {
         >
           The database is not configured. Set <code className="font-mono">MONGODB_URI</code> and run{" "}
           <code className="font-mono">npm run seed</code> first.
+        </p>
+      )}
+
+      {dbReady && !dbConnected && (
+        <p
+          role="alert"
+          className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800"
+        >
+          MongoDB disconnected: {dbError || "Unable to connect to MongoDB."}
+        </p>
+      )}
+
+      {dbReady && dbConnected && (
+        <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+          MongoDB connected
         </p>
       )}
 
@@ -104,7 +120,7 @@ export function LoginForm({ dbReady }) {
             {error}
           </p>
         )}
-        <button type="submit" className="btn-admin" disabled={busy || !dbReady}>
+        <button type="submit" className="btn-admin" disabled={busy || !dbReady || !dbConnected}>
           {busy ? (
             <>
               <Spinner /> Signing in…

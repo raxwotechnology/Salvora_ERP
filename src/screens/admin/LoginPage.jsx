@@ -38,7 +38,7 @@ export default function LoginPage() {
   if (data.admin) return null;
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <LoginForm dbReady={data.dbReady} />
+      <LoginForm dbReady={data.dbReady} dbConnected={data.dbConnected} dbError={data.dbError} />
     </main>
   );
 }
